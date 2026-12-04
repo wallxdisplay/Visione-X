@@ -1,5 +1,6 @@
 /**
- * Web renderer for the layout spec, used by Layout Studio, previews and the playlist player.
+ * Renderer for the layout spec, shared by the web app (Layout Studio, previews, playlist player)
+ * and the Linux player. Data comes from the RenderDataProvider each app sets up (data.tsx).
  * The Android player implements the same spec natively; keep behaviour aligned
  * (fractions of the canvas for geometry, font sizes as a fraction of the zone height).
  */
@@ -9,10 +10,9 @@ import { Music } from 'lucide-react';
 import QRCode from 'qrcode';
 import { createContext, useContext, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useStorageUrl } from '../content/data';
+import { useRenderData } from './data';
 import { ChartView, GaugeView, LiveCell, SensorValueView, StatusView } from './SensorWidgets';
 import { AqiView, RssView, WeatherView } from './DataWidgets';
-import './render.css';
 
 export interface RenderLibrary {
   media: Map<string, MediaDoc>;
@@ -27,6 +27,9 @@ const LibraryContext = createContext<RenderLibrary>({ media: new Map(), playlist
 export function RenderLibraryProvider({ value, children }: { value: RenderLibrary; children: ReactNode }) {
   return <LibraryContext.Provider value={value}>{children}</LibraryContext.Provider>;
 }
+
+/** The library set by the nearest RenderLibraryProvider (players read layouts and media from it). */
+export const useRenderLibrary = () => useContext(LibraryContext);
 
 function useNow(intervalMs: number): number {
   const [now, setNow] = useState(() => Date.now());
@@ -193,7 +196,7 @@ export function MediaView({
   const { t } = useTranslation();
   const media = useContext(LibraryContext).media.get(mediaId);
   const ready = media?.status === 'ready';
-  const url = useStorageUrl(ready ? (media.display?.path ?? media.originalPath) : (media?.thumb?.path ?? null));
+  const url = useRenderData().useFileUrl(ready ? (media.display?.path ?? media.originalPath) : (media?.thumb?.path ?? null));
   if (!media) return <div className="r-fill r-center r-placeholder">{t('render.missingMedia')}</div>;
   if (!ready) return <div className="r-fill r-center r-placeholder">{t(`library.status.${media.status}`)}</div>;
   if (!url) return <div className="r-fill" />;

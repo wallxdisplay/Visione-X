@@ -16,9 +16,7 @@ import {
 } from '@wallx-play/layout-spec';
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { paths, type SensorChannelDoc } from '@wallx-play/shared';
-import { useLiveValue, useReadings } from '../content/sensors';
-import { useDoc } from '../lib/hooks';
+import { useRenderData } from './data';
 import { SERIES_COLORS, SeriesChart } from './SeriesChart';
 
 type W<T extends Widget['type']> = Extract<Widget, { type: T }>;
@@ -44,7 +42,7 @@ function useNow(ms: number) {
 }
 
 function useLive(orgId: string | undefined, binding: DataBinding) {
-  const value = useLiveValue(orgId, binding);
+  const value = useRenderData().useLiveValue(orgId, binding);
   const now = useNow(15_000);
   return { value, state: value === undefined ? ('loading' as const) : liveState(value, now, binding.staleAfterSec) };
 }
@@ -175,9 +173,10 @@ const alpha = (hex: string, a: number) =>
 
 /** One chart series: a channel's readings and its name (for the legend). */
 function useSeries(orgId: string | undefined, binding: DataBinding | undefined, minutes: number) {
-  const points = useReadings(orgId, binding?.sourceId, binding?.field, minutes).points;
-  const channel = useDoc<SensorChannelDoc>(binding && orgId ? paths.sensorChannel(orgId, binding.sourceId, binding.field) : null);
-  return { points, name: channel.data?.name ?? binding?.field ?? '' };
+  const data = useRenderData();
+  const points = data.useReadings(orgId, binding?.sourceId, binding?.field, minutes).points;
+  const name = data.useChannelName(orgId, binding?.sourceId, binding?.field);
+  return { points, name: name ?? binding?.field ?? '' };
 }
 
 export function ChartView({ widget, orgId }: { widget: W<'chart'>; orgId?: string }) {

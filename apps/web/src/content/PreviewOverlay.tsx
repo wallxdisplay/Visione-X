@@ -3,7 +3,7 @@ import { X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { LayoutView, PlaylistPlayer, RenderLibraryProvider, type RenderLibrary } from '../render/Render';
+import { LayoutView, PlaylistPlayer, RenderLibraryProvider, type RenderLibrary } from '@wallx-play/render';
 
 function useViewport() {
   const [size, setSize] = useState({ w: window.innerWidth, h: window.innerHeight });

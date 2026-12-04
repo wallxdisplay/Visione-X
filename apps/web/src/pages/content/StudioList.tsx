@@ -9,7 +9,7 @@ import { useRenderLibrary } from '../../content/useLibrary';
 import { call, errorMessage } from '../../lib/api';
 import { formatDateTime } from '../../lib/format';
 import { useOrg } from '../../org/OrgProvider';
-import { LayoutView, RenderLibraryProvider } from '../../render/Render';
+import { LayoutView, RenderLibraryProvider } from '@wallx-play/render';
 
 export function StudioList() {
   const { t } = useTranslation();

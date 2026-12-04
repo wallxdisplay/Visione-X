@@ -1,6 +1,11 @@
 import { collection, collectionGroup, limit, query } from 'firebase/firestore';
 import { Button, Dialog, PageHeader, StatusChip, TextField } from '@wallx-play/ui';
-import { hasPlatformPermission, type OrgDoc, type ScreenDoc } from '@wallx-play/shared';
+import {
+  hasPlatformPermission,
+  type OrgDoc,
+  type ScreenDoc,
+  deviceOsLabel,
+} from '@wallx-play/shared';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../auth/AuthProvider';
@@ -122,7 +127,7 @@ export function AdminDevices() {
                     <StatusChip tone={state.tone}>{t(`screens.states.${state.key}`)}</StatusChip>
                   </td>
                   <td className="wxp-tabular">{s.health?.appVersion ? `v${s.health.appVersion}` : '—'}</td>
-                  <td>{s.device ? `${s.device.manufacturer} ${s.device.model} · Android ${s.device.androidVersion}` : '—'}</td>
+                  <td>{s.device ? `${s.device.manufacturer} ${s.device.model} · ${deviceOsLabel(s.device)}` : '—'}</td>
                   <td>{formatDateTime(s.lastSeen)}</td>
                   <td className="wxp-tabular">{s.health?.errors.length || ''}</td>
                 </tr>
@@ -141,7 +146,7 @@ export function AdminDevices() {
             <dt>{t('adminDevices.status')}</dt>
             <dd>{t(`screens.states.${screenState(open).key}`)}</dd>
             <dt>{t('adminDevices.box')}</dt>
-            <dd>{open.device ? `${open.device.manufacturer} ${open.device.model} · Android ${open.device.androidVersion}` : '—'}</dd>
+            <dd>{open.device ? `${open.device.manufacturer} ${open.device.model} · ${deviceOsLabel(open.device)}` : '—'}</dd>
             <dt>{t('adminDevices.display')}</dt>
             <dd className="wxp-tabular">
               {open.health ? `${open.health.display.width}×${open.health.display.height}` : '—'} ({t(`studio.orientations.${open.orientation}`)}

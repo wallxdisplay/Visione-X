@@ -1,0 +1,23 @@
+[Unit]
+Description=WallX Play player agent
+Documentation=file:///opt/wallx-player/README.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=wallx
+Group=wallx
+ExecStart=/opt/wallx-player/node /opt/wallx-player/agent.cjs
+Environment=NODE_ENV=production
+Restart=always
+RestartSec=3
+# The agent writes only its data directory (credentials, content, play counts). It may run
+# "sudo -n /sbin/reboot" for the Reboot command (installer's sudoers rule), so no NoNewPrivileges.
+ProtectSystem=full
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/wallx-player
+
+[Install]
+WantedBy=multi-user.target

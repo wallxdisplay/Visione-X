@@ -12,6 +12,12 @@
       "runtimeExecutable": "cmd",
       "runtimeArgs": ["/c", "set PATH=C:\\Program Files\\Eclipse Adoptium\\jdk-21.0.12.101-hotspot\\bin;%PATH%&& npm run emulators"],
       "port": 4000
+    },
+    {
+      "name": "linux-agent",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "set WALLX_API_BASE=http://127.0.0.1:5001/demo-wallx-play/asia-south1/api/api/v1&& set WALLX_DATA_DIR=%TEMP%\\wallx-agent-dev&& set WALLX_UI_DIR=apps\\linux-player\\dist\\ui&& set WALLX_PORT=4510&& set WALLX_CDP_PORT=9222&& node apps\\linux-player\\dist\\agent.cjs"],
+      "port": 4510
     }
   ]
 }

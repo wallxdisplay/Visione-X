@@ -6,6 +6,7 @@
   "workspaces": [
     "packages/*",
     "apps/web",
+    "apps/linux-player",
     "functions"
   ],
   "engines": {

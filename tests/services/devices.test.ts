@@ -64,6 +64,22 @@ beforeEach(async () => {
 });
 
 describe('device API', () => {
+  it('Linux players register with their OS; Android players still need their Android version', async () => {
+    const linux = { platform: 'linux', manufacturer: 'Sinovoip', model: 'Banana Pi BPI-M5', os: 'Armbian 24.5 (Debian 12) · Linux 6.6 · arm64', appVersion: '0.1.0', display: { width: 1920, height: 1080 } };
+    const res = await api('POST', '/api/v1/devices/register', { hardware: linux });
+    expect(res.status).toBe(201);
+    const b = res.body as { deviceId: string; deviceSecret: string; pairingCode: string };
+    const { screenId } = await screens.claimDevice(deps, alice, screenInput(b.pairingCode));
+    const screen = (await db.doc(paths.screen(orgId, screenId)).get()).data() as ScreenDoc;
+    expect(screen.device).toMatchObject({ platform: 'linux', model: 'Banana Pi BPI-M5', os: linux.os });
+    const me = await api('GET', '/api/v1/devices/me', {}, `Device ${b.deviceId}:${b.deviceSecret}`);
+    expect(me.status).toBe(200);
+    expect((me.body as DeviceStateResponse).update).toBeNull(); // APK updates are for Android only
+
+    const { androidVersion: _a, sdkInt: _s, ...noVersion } = hardware;
+    expect((await api('POST', '/api/v1/devices/register', { hardware: noVersion })).status).toBe(400);
+  });
+
   it('rejects missing, malformed and wrong credentials', async () => {
     expect((await api('GET', '/api/v1/devices/me')).status).toBe(401);
     const d = await register();

@@ -1,0 +1,37 @@
+{
+  "name": "@wallx-play/linux-player",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "WallX Play player for Linux boards (Banana Pi and similar): local agent + kiosk browser page.",
+  "scripts": {
+    "build:agent": "node agent/build.mjs",
+    "build:ui": "vite build --config ui/vite.config.ts",
+    "build": "npm run build:agent && npm run build:ui",
+    "dev:agent": "tsx agent/src/main.ts",
+    "dev:ui": "vite --config ui/vite.config.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "package": "node packaging/build-package.mjs"
+  },
+  "dependencies": {
+    "@wallx-play/layout-spec": "*",
+    "@wallx-play/render": "*",
+    "@wallx-play/shared": "*",
+    "i18next": "^25.2.1",
+    "mqtt": "^5.17.0",
+    "qrcode": "^1.5.4",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "react-i18next": "^15.5.2",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.1.6",
+    "@types/react-dom": "^19.1.5",
+    "@types/ws": "^8.5.13",
+    "@vitejs/plugin-react": "^4.5.0",
+    "esbuild": "^0.25.5",
+    "vite": "^7.3.0"
+  }
+}

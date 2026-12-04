@@ -11,7 +11,7 @@ import { call, errorMessage } from '../../lib/api';
 import { formatDateTime } from '../../lib/format';
 import { useDoc } from '../../lib/hooks';
 import { useOrg } from '../../org/OrgProvider';
-import { SERIES_COLORS, SeriesChart } from '../../render/SeriesChart';
+import { SERIES_COLORS, SeriesChart } from '@wallx-play/render';
 import { ApiKeyDialog, ChannelDialog, SensorDeviceDialog, ingestUrl } from './SensorDialogs';
 import { sensorState } from './Sensors';
 import './sensors.css';

@@ -6,7 +6,7 @@
 import { weatherCondition, weatherIcon, type Widget } from '@wallx-play/layout-spec';
 import { useEffect, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useDataSourceValue } from '../content/dataSources';
+import { useRenderData } from './data';
 
 type W<T extends Widget['type']> = Extract<Widget, { type: T }>;
 
@@ -43,7 +43,7 @@ function Credit({ text, color }: { text: string | null | undefined; color: unkno
 
 export function WeatherView({ widget, orgId }: { widget: W<'weather'>; orgId?: string }) {
   const { t } = useTranslation();
-  const { value } = useDataSourceValue(orgId, widget.dataSourceId);
+  const { value } = useRenderData().useDataSourceValue(orgId, widget.dataSourceId);
   const style = base(widget.style);
   if (value === undefined) return <Placeholder text="…" style={style} />;
   const w = value?.weather;
@@ -87,7 +87,7 @@ export function WeatherView({ widget, orgId }: { widget: W<'weather'>; orgId?: s
 
 export function AqiView({ widget, orgId }: { widget: W<'aqi'>; orgId?: string }) {
   const { t } = useTranslation();
-  const { value } = useDataSourceValue(orgId, widget.dataSourceId);
+  const { value } = useRenderData().useDataSourceValue(orgId, widget.dataSourceId);
   const style = base(widget.style);
   if (value === undefined) return <Placeholder text="…" style={style} />;
   const a = value?.airQuality;
@@ -120,7 +120,7 @@ export function AqiView({ widget, orgId }: { widget: W<'aqi'>; orgId?: string })
 
 export function RssView({ widget, orgId }: { widget: W<'rss'>; orgId?: string }) {
   const { t } = useTranslation();
-  const { value } = useDataSourceValue(orgId, widget.dataSourceId);
+  const { value } = useRenderData().useDataSourceValue(orgId, widget.dataSourceId);
   const [index, setIndex] = useState(0);
   const items = value?.rss?.items ?? [];
   useEffect(() => {

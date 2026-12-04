@@ -25,6 +25,16 @@ Emails are not sent by the emulator. Verification and password-reset links appea
 Emulator UI (Authentication tab) and at
 `http://127.0.0.1:9099/emulator/v1/projects/demo-wallx-play/oobCodes`.
 
+### Linux player (Banana Pi)
+```bash
+npm run build -w @wallx-play/linux-player     # agent (dist/agent.cjs) + page (dist/ui)
+npm run package -w @wallx-play/linux-player   # dist/wallx-player-linux-<version>.tar.gz for boards
+```
+To run it on this machine against the emulators, start the `linux-agent` launch configuration
+(`.claude/launch.json`) and open http://localhost:4510: it shows a pairing code to enter in
+Screens → Add screen. Its data lives in `%TEMP%\wallx-agent-dev` (delete it to pair again).
+Board installation and the hardware checklist: `apps/linux-player/README.md`.
+
 ## Checks
 ```bash
 npm run lint

@@ -1,0 +1,30 @@
+[Unit]
+Description=WallX Play kiosk screen
+Documentation=file:///opt/wallx-player/README.md
+After=systemd-user-sessions.service plymouth-quit-wait.service wallx-player-agent.service
+Wants=wallx-player-agent.service
+ConditionPathExists=/dev/tty0
+# The screen runs on tty7 in its own login session (so it may use the GPU, screen and touch).
+Conflicts=getty@tty7.service
+After=getty@tty7.service
+
+[Service]
+Type=simple
+User=wallx
+PAMName=wallx-kiosk
+TTYPath=/dev/tty7
+TTYReset=yes
+TTYVHangup=yes
+TTYVTDisallocate=yes
+StandardInput=tty-fail
+StandardOutput=journal
+StandardError=journal
+UtmpIdentifier=tty7
+UtmpMode=user
+Environment=XDG_SESSION_TYPE=@SESSION_TYPE@
+ExecStart=@EXEC_START@
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

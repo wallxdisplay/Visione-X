@@ -7,6 +7,7 @@ import {
   isScreenOnline,
   type ScreenDoc,
   type ScreenRotation,
+  deviceOsLabel,
 } from '@wallx-play/shared';
 import { AppWindow, Monitor, Plus, Send, Siren } from 'lucide-react';
 import { AppScreensDialog, screenAppNames } from './AppScreens';
@@ -191,7 +192,7 @@ export function Screens() {
                     <td>
                       {s.device ? `${s.device.manufacturer} ${s.device.model}` : '—'}
                       <div className="wxp-muted">
-                        {s.device ? `Android ${s.device.androidVersion}` : ''}
+                        {deviceOsLabel(s.device)}
                         {s.health ? ` · v${s.health.appVersion}` : ''}
                       </div>
                     </td>
@@ -480,7 +481,7 @@ function ScreenDialog({ code, screen, onClose }: { code?: string; screen?: Scree
           <dt>{t('screens.lastSeen')}</dt>
           <dd>{formatDateTime(screen.lastSeen)}</dd>
           <dt>{t('screens.player')}</dt>
-          <dd>{screen.device ? `${screen.device.manufacturer} ${screen.device.model} · Android ${screen.device.androidVersion}` : '—'}</dd>
+          <dd>{screen.device ? `${screen.device.manufacturer} ${screen.device.model} · ${deviceOsLabel(screen.device)}` : '—'}</dd>
           {h ? (
             <>
               <dt>{t('screens.output')}</dt>

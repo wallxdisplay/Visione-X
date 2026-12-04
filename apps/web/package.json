@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@wallx-play/layout-spec": "*",
+    "@wallx-play/render": "*",
     "@wallx-play/shared": "*",
     "@wallx-play/ui": "*",
     "firebase": "^11.8.1",

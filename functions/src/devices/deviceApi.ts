@@ -167,7 +167,9 @@ export async function deviceState(deps: Deps, req: ApiRequest): Promise<ApiResul
   }
 
   // Only authorized players update (a box waiting for pairing keeps whatever was installed).
-  const update = device.status === 'authorized' && device.orgId ? await updateFor(deps, device.orgId, device.hardware?.sdkInt ?? null) : null;
+  // Releases are Android APKs: Linux players are updated by their installer.
+  const android = (device.hardware?.platform ?? 'android') === 'android';
+  const update = android && device.status === 'authorized' && device.orgId ? await updateFor(deps, device.orgId, device.hardware?.sdkInt ?? null) : null;
 
   const body: DeviceStateResponse = {
     deviceId: device.id,

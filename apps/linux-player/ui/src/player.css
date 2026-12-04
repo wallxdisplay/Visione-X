@@ -1,0 +1,144 @@
+/* Full-screen kiosk page: black, no scrollbars, no selection, no cursor. */
+html,
+body,
+#root {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+  color: #fff;
+  font-family: Inter, system-ui, 'Noto Sans', 'Noto Sans Devanagari', sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: none;
+  touch-action: none;
+}
+
+.player-root {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+
+.player-root--rotated {
+  inset: auto;
+}
+
+/* Widget font sizes use container units (cqh/cqw): they follow the stage, so rotated output and
+   wall tiles size text like the web preview and the Android player do. */
+.player-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  container-type: size;
+}
+
+/* A video wall tile: the group's canvas is cols × rows screens; this screen shows its part. */
+.player-wall {
+  position: absolute;
+  container-type: size;
+}
+
+.player-tap {
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+}
+
+.player-idle {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #64748b;
+  font-size: 2.5vmin;
+}
+
+.player-badge {
+  position: fixed;
+  right: 1.5vmin;
+  bottom: 1.5vmin;
+  padding: 0.6vmin 1.2vmin;
+  border-radius: 1vmin;
+  background: rgba(15, 23, 42, 0.75);
+  color: #e2e8f0;
+  font-size: 1.6vmin;
+  z-index: 1000;
+}
+
+.screen-message {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2vmin;
+  padding: 6vmin;
+  text-align: center;
+  background: radial-gradient(circle at 30% 20%, #1e1b4b, #020617 70%);
+}
+
+.screen-message h1 {
+  margin: 0;
+  font-size: 5vmin;
+  font-weight: 700;
+}
+
+.screen-message p {
+  margin: 0;
+  max-width: 70vmin;
+  font-size: 2.6vmin;
+  color: #cbd5e1;
+}
+
+.screen-message__logo {
+  max-height: 12vmin;
+  max-width: 50vmin;
+  object-fit: contain;
+}
+
+.screen-message__brand {
+  font-size: 4vmin;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.pairing {
+  display: flex;
+  align-items: center;
+  gap: 6vmin;
+  text-align: left;
+}
+
+.pairing__code {
+  margin: 2vmin 0;
+  font-size: 12vmin;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+}
+
+.pairing__hint {
+  color: #94a3b8;
+}
+
+.pairing__offline {
+  color: #fbbf24 !important;
+}
+
+.pairing__qr {
+  width: 34vmin;
+  height: 34vmin;
+  border-radius: 2vmin;
+  background: #fff;
+  padding: 1.5vmin;
+}
+
+@media (orientation: portrait) {
+  .pairing {
+    flex-direction: column;
+    text-align: center;
+  }
+}

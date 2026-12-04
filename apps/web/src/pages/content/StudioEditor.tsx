@@ -15,7 +15,7 @@ import { call, errorMessage } from '../../lib/api';
 import { fieldErrors } from '../../lib/format';
 import { useDoc } from '../../lib/hooks';
 import { useOrg } from '../../org/OrgProvider';
-import { LayoutView, RenderLibraryProvider } from '../../render/Render';
+import { LayoutView, RenderLibraryProvider } from '@wallx-play/render';
 
 const SNAP = 0.005;
 const MIN = 0.02;

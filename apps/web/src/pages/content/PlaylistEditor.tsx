@@ -16,7 +16,7 @@ import { useWidgetSources, type WidgetSources } from '../../content/widgetSource
 import { call, errorMessage } from '../../lib/api';
 import { useDoc } from '../../lib/hooks';
 import { useOrg } from '../../org/OrgProvider';
-import { PlaylistPlayer, RenderLibraryProvider, WidgetView, type RenderLibrary } from '../../render/Render';
+import { PlaylistPlayer, RenderLibraryProvider, WidgetView, type RenderLibrary } from '@wallx-play/render';
 
 const DEFAULT_IMAGE_SEC = 10;
 

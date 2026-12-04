@@ -50,6 +50,7 @@ WallX Play/
   apps/
     web/                 React+TS SPA; route modules: customer, studio, admin, player-registration
     android-player/      Kotlin Android app (Gradle), separate toolchain
+    linux-player/        Linux player for Banana Pi and similar boards: Node.js agent + kiosk page (§8a)
   functions/             Cloud Functions (TS), one folder per domain:
     src/{auth,orgs,approvals,members,devices,media,publishing,sensors,integrations,
          billing,notifications,audit,admin,api,scheduler}/
@@ -60,6 +61,7 @@ WallX Play/
     billing-core/        PaymentGateway interface + razorpay + manual adapters
     ui/                  design-system components (tokens from DESIGN_SYSTEM.md)
     layout-spec/         JSON schema of layouts/widgets + conformance fixtures (shared by web preview + Android)
+    render/              React renderer of layouts/widgets with pluggable data (web previews + Linux player)
   firestore.rules · storage.rules · firestore.indexes.json · firebase.json
   docs/
 ```
@@ -177,6 +179,15 @@ Rules: deny-by-default; anything money-, limit-, status- or audit-related is Fun
 **Hardware risk:** boot-start, kiosk, decoding limits, HDMI modes and power-loss recovery vary by box. **We need the target Android box model early** and will build a hardware test checklist.
 
 **Preview parity:** Studio preview is web (React), player is native. Both consume `packages/layout-spec`; a shared fixtures suite (rendered screenshots) keeps them consistent.
+
+## 8a. Linux player (Banana Pi and similar boards)
+Same device API and behaviour as the Android player, for Debian-based boards (Armbian / Debian 12, arm64 first). Plan and parity table: `docs/planning/linux-player.md`; install guide: `apps/linux-player/README.md`.
+
+- **Agent** (`apps/linux-player/agent`, one esbuild bundle for Node.js 18.15+, systemd service `wallx-player-agent`, user `wallx`): registers with `hardware.platform: 'linux'` and `os`, polls `/devices/me`, downloads each manifest and its media (SHA-256 checked, Range resume) before switching, heartbeats, proof-of-play and uptime (PlayLog port), remote commands, MQTT bridge (Mqtt.kt port, MQTT.js), server clock for sync groups (ClockSync port). State and media in `/var/lib/wallx-player`. Serves the page, cached media, live/data passthroughs and server-sent events on 127.0.0.1:4510 only.
+- **Page** (`apps/linux-player/ui`): the shared renderer `@wallx-play/render` (same drawing as the web previews) with an agent-backed data source; schedules, emergency, sync timeline and video drift, wall tiles, touch pages, rotation in CSS.
+- **Kiosk** (`wallx-player-kiosk`): cage (Wayland) or X11 on tty7 in a logind session, Chromium `--kiosk`; Chromium's DevTools port (localhost) gives screenshots and a watchdog that restarts a page that stops reporting for 3 minutes.
+- **Server side:** devices carry `platform`; Linux players get no APK update offers (`install_update` answers that the installer must be run). Screens/Admin show the OS via `deviceOsLabel`.
+- **Package:** `npm run package -w @wallx-play/linux-player` → `dist/wallx-player-linux-<version>.tar.gz` (architecture independent; installer, systemd units, PAM file, third-party notices). Updates: run the new installer.
 
 ## 9. Sensors (ESP32)
 - `POST /api/v1/ingest` with `Authorization: Bearer <device key>`; payload `{deviceId, ts, readings:[{channel, value}]}`.
@@ -327,6 +338,7 @@ Feature catalogue stores `releaseStatus` (what WallX has built) separately from 
 | 1 ✅ | Identity & tenancy | Auth, signup → approval flow, orgs, members/roles, Rules + tests, audit log core, admin approvals UI |
 | 2 ✅ | Content | Media library + transcoding, layout studio, widgets (core), playlists, schedules, preview |
 | 3 ✅ (real-box test pending) | Android player | Pairing/authorization, boot-start, kiosk, HDMI playback, offline cache, rendering |
+| 3b ✅ (Banana Pi test pending) | Linux player | Agent + kiosk page on the shared renderer, installer and systemd units, MQTT bridge, sync clock (§8a) |
 | 4 ✅ | Publish & monitor | Manifest compiler, sync, bulk publish, emergency override, heartbeats, remote commands, diagnostics |
 | 5 ✅ (real ESP32 test pending) | Sensors | Ingest API, ESP32 firmware sample, channels, thresholds, data widgets, alerts |
 | 6 ✅ | Billing & beyond | Manual billing ✅; weather + RSS integrations ✅; player auto-updates ✅; Help & Support, support access, platform settings ✅; Hindi/Marathi (draft, review pending) ✅; reseller groundwork ✅; retention + audit export ✅. Google Weather (needs the API key secret) and Gmail emails (need the App Password secret) ✅. Air quality (AQI) widget with India NAQI, Google Air Quality API on the weather key ✅. Later: Razorpay. Invoices: external app |
@@ -339,3 +351,4 @@ Settled: Firebase project `wallx-play` (Hosting site wallx-play, Firestore asia-
 3. Native-speaker review of the Hindi and Marathi texts.
 4. App Check enforcement (`APP_CHECK_ENFORCE=true` in `functions/.env.wallx-play`) once the monitor logs show no legitimate calls without a token.
 5. Razorpay live keys once the account is activated (test keys are set).
+6. Linux player: a real Banana Pi test (board model and image), and where customers download the package (e.g. Hosting `/downloads/linux/`).

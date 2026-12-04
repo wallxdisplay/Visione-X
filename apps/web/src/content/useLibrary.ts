@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import type { RenderLibrary } from '../render/Render';
+import type { RenderLibrary } from '@wallx-play/render';
 import { byId, useLayouts, useMediaList, usePlaylists } from './data';
 
 /** Everything the renderer needs to draw this org's content. */

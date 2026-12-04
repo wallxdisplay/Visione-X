@@ -22,15 +22,35 @@ export const DEVICE_HEARTBEAT_SEC = 300;
 /** A screen is shown as offline when no heartbeat arrived for this long. */
 export const OFFLINE_AFTER_MS = 2.5 * DEVICE_HEARTBEAT_SEC * 1000;
 
-export const DeviceHardware = z.object({
-  manufacturer: z.string().max(80),
-  model: z.string().max(80),
-  androidVersion: z.string().max(20),
-  sdkInt: z.number().int().min(1).max(100),
-  appVersion: z.string().max(40),
-  display: z.object({ width: z.number().int().min(1).max(16384), height: z.number().int().min(1).max(16384) }),
-});
+/** What a player runs on: the Android app, or the Linux player (Banana Pi and similar boards). */
+export const DEVICE_PLATFORMS = ['android', 'linux'] as const;
+export type DevicePlatform = (typeof DEVICE_PLATFORMS)[number];
+
+export const DeviceHardware = z
+  .object({
+    /** Absent from Android players before the Linux player existed: Android. */
+    platform: z.enum(DEVICE_PLATFORMS).default('android'),
+    manufacturer: z.string().max(80),
+    model: z.string().max(80),
+    /** Android players only. */
+    androidVersion: z.string().max(20).optional(),
+    sdkInt: z.number().int().min(1).max(100).optional(),
+    /** Linux players: distribution, kernel and architecture, e.g. "Armbian 24.5 (Debian 12) · Linux 6.6 · arm64". */
+    os: z.string().max(80).optional(),
+    appVersion: z.string().max(40),
+    display: z.object({ width: z.number().int().min(1).max(16384), height: z.number().int().min(1).max(16384) }),
+  })
+  .refine((h) => h.platform !== 'android' || (h.androidVersion !== undefined && h.sdkInt !== undefined), {
+    message: 'Android players send androidVersion and sdkInt',
+  });
 export type DeviceHardware = z.infer<typeof DeviceHardware>;
+
+/** "Android 12" or the Linux description ("Armbian 24.5 · Linux 6.6.31 · arm64"), for screen lists. */
+export function deviceOsLabel(device: { platform?: DevicePlatform; androidVersion?: string; os?: string } | null | undefined): string {
+  if (!device) return '';
+  if (device.platform === 'linux') return device.os ?? 'Linux';
+  return device.androidVersion ? `Android ${device.androidVersion}` : 'Android';
+}
 
 /** devices/{deviceId} — server-only (rules deny all client access). */
 export interface DeviceDoc {
@@ -92,7 +112,7 @@ export interface ScreenDoc {
   manifestVersion: number;
   publishedAt: number | null;
   lastSeen: number | null;
-  device: { manufacturer: string; model: string; androidVersion: string } | null;
+  device: { manufacturer: string; model: string; platform?: DevicePlatform; androidVersion?: string; os?: string } | null;
   health: ScreenHealth | null;
   /** Commands queued for the player (it fetches them when this is > 0). */
   pendingCommands: number;
