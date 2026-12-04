@@ -20,6 +20,7 @@ import { STATUS_TONE } from '../billing/Billing';
 import { AppQuantitiesEditor, quantitiesOf, quantityProblems, toLines, type SellableApp } from '../../content/apps';
 import { AccountStanding } from './PartnerBilling';
 import './partner.css';
+import { useTrialOffer } from '../../lib/platformSettings';
 
 /** Partner portal → Customers: the reseller's customer organizations. */
 export function PartnerCustomers() {
@@ -214,6 +215,7 @@ function NewCustomerDialog({
   onCreated: (r: { name: string; link: string | null; emailed: boolean }) => void;
 }) {
   const { t } = useTranslation();
+  const trialOffer = useTrialOffer(PARTNER_TRIAL_DAYS);
   const timezones = useMemo(timezoneOptions, []);
   const states = useMemo(() => INDIAN_STATES.map((s) => ({ value: s.code, label: s.name })), []);
   const [v, setV] = useState({
@@ -308,7 +310,7 @@ function NewCustomerDialog({
       ) : null}
       <label className="checkbox-row">
         <input type="checkbox" checked={v.trial} onChange={(e) => set('trial', e.target.checked)} />
-        {t('partner.customers.trial', { days: PARTNER_TRIAL_DAYS })}
+        {t('partner.customers.trial', { trial: trialOffer.text })}
       </label>
       {!v.trial && !paidUp ? <Alert tone="warning">{t('partner.notPaidUp')}</Alert> : null}
       <p className="wxp-muted">{t('partner.customers.autoApproved')}</p>

@@ -13,6 +13,8 @@ import {
   type Limits,
   type Plan,
   type ReleaseStatus,
+  activeTrialPromo,
+  type PlatformSettingsDoc,
 } from '@wallx-play/shared';
 
 interface CatalogDoc {
@@ -32,13 +34,17 @@ export async function computeEntitlements(
   screensPurchased?: number,
   /** App pricing: the apps bought and whether the trial is running (else plan pricing). */
   apps?: { lines: AppLine[]; trialing: boolean },
+  /** In the free trial (either pricing): a running trial offer can lift the screen limit. */
+  trialing = apps?.trialing ?? false,
 ): Promise<EntitlementsDoc> {
-  const [planSnap, catalogSnap, overridesSnap, appsSnap] = await Promise.all([
+  const [planSnap, catalogSnap, overridesSnap, appsSnap, settingsSnap] = await Promise.all([
     tx.get(db.doc(paths.plan(planId))),
     tx.get(db.doc(paths.featureCatalog())),
     tx.get(db.doc(paths.orgEntitlementOverrides(orgId))),
     apps ? tx.get(db.collection(paths.apps())) : Promise.resolve(null),
+    trialing ? tx.get(db.doc(paths.platformSettings())) : Promise.resolve(null),
   ]);
+  const promo = trialing ? activeTrialPromo(settingsSnap?.data() as PlatformSettingsDoc | undefined, now) : null;
   if (!planSnap.exists) {
     throw new HttpsError('failed-precondition', `Plan "${planId}" is not configured.`);
   }
@@ -57,6 +63,8 @@ export async function computeEntitlements(
     planLimits: {
       ...limits,
       ...(plan.limits.screens === null && screensPurchased !== undefined ? { screens: screensPurchased } : {}),
+      // Free-trial offer: as many screens as the organization wants until the trial ends.
+      ...(promo?.unlimitedScreens ? { screens: null } : {}),
       ...(fromApps && limits.storageGB !== null ? { storageGB: limits.storageGB + fromApps.storageGB } : {}),
       // Sensor devices bought; in the trial at least the plan's allowance (unlimited stays unlimited).
       ...(fromApps
@@ -100,5 +108,5 @@ export function entitlementsForSub(
   now: number,
 ): Promise<EntitlementsDoc> {
   const apps = sub.pricing === 'apps' ? { lines: sub.apps ?? [], trialing: sub.status === 'trialing' } : undefined;
-  return computeEntitlements(tx, db, orgId, sub.planId, now, sub.quantity, apps);
+  return computeEntitlements(tx, db, orgId, sub.planId, now, sub.quantity, apps, sub.status === 'trialing');
 }

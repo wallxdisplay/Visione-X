@@ -218,6 +218,19 @@
       "trialPlanNone": "None (WallX sets the plan)",
       "webhook": "Razorpay webhook (events payment.captured and order.paid): {{url}}",
       "save": "Save payment settings"
+    },
+    "trialOffer": {
+      "title": "Free-trial offer",
+      "running": "Running now: new organizations, and those already in a trial, get {{trial}}.",
+      "none": "No offer running: new organizations get {{trial}}.",
+      "until": "Every trial runs until (India time, end of day)",
+      "unlimited": "Unlimited screens during the trial",
+      "hint": "Saving moves the trials that are running now to this date. After it, new organizations get the normal 14-day trial with the trial plan’s limits again; trials then end and customers pay as usual.",
+      "save": "Save offer",
+      "end": "End the offer for new organizations",
+      "saved_one": "Offer saved. {{count}} running trial was extended.",
+      "saved_other": "Offer saved. {{count}} running trials were extended.",
+      "ended": "Offer ended. New organizations get the normal trial; trials already running keep their end date."
     }
   },
   "adminPlayers": {
@@ -766,7 +779,7 @@
         "request_info": "Send request"
       },
       "confirmBody": {
-        "approve": "{{org}} becomes active with a 14-day free trial. Its users can then add sites, team members and screens.",
+        "approve": "{{org}} becomes active with {{trial}}. Its users can then add sites, team members and screens.",
         "reject": "{{org}} will not be able to use WallX Play. The requester sees your reason.",
         "request_info": "{{org}} stays inactive until the requester answers. They see your message."
       },
@@ -885,5 +898,12 @@
       "billing_request_done": "Billing request handled by WallX",
       "billing_request_declined": "Billing request declined by WallX"
     }
+  },
+  "trialOffer": {
+    "days_one": "a {{count}}-day free trial",
+    "days_other": "a {{count}}-day free trial",
+    "until": "a free trial until {{date}}",
+    "untilUnlimited": "a free trial until {{date}} with unlimited screens",
+    "signupBanner": "Launch offer: every new organization gets {{trial}}. No payment needed to start."
   }
 }

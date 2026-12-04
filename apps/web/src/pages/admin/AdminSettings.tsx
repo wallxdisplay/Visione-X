@@ -4,9 +4,9 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../auth/AuthProvider';
 import { call, errorMessage } from '../../lib/api';
-import { usePlatformSettings } from '../../lib/platformSettings';
+import { usePlatformSettings, useTrialOffer } from '../../lib/platformSettings';
 import './admin.css';
-import { DEFAULT_GST_RATE_BPS, INDIAN_STATES, type OnlinePaymentSettings } from '@wallx-play/shared';
+import { DEFAULT_GST_RATE_BPS, INDIAN_STATES, LAUNCH_TRIAL_PROMO, type OnlinePaymentSettings } from '@wallx-play/shared';
 import { usePlans } from '../../content/billing';
 
 /** "2026-10-20T18:00" in the browser's time zone ↔ epoch ms. */
@@ -136,6 +136,8 @@ export function AdminSettings() {
         <p className="wxp-field__hint">{t('adminSettings.signupsHint')}</p>
       </section>
 
+      <TrialOfferSettings canEdit={canEdit} />
+
       <PaymentSettings canEdit={canEdit} />
 
       <section className="wxp-card admin-settings__section">
@@ -226,6 +228,68 @@ function PaymentSettings({ canEdit }: { canEdit: boolean }) {
         <Button variant="primary" disabled={busy} onClick={() => void save()}>
           {t('adminSettings.payments.save')}
         </Button>
+      ) : null}
+    </section>
+  );
+}
+
+/** Free-trial offer: until when every trial runs, and whether screens are unlimited meanwhile. */
+function TrialOfferSettings({ canEdit }: { canEdit: boolean }) {
+  const { t } = useTranslation();
+  const settings = usePlatformSettings();
+  const offer = useTrialOffer();
+  const [date, setDate] = useState<string | null>(null);
+  const [unlimited, setUnlimited] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ tone: 'success' | 'danger'; text: string } | null>(null);
+
+  useEffect(() => {
+    if (settings.loading || date !== null) return;
+    const current = settings.data?.trialPromo === undefined ? LAUNCH_TRIAL_PROMO : settings.data.trialPromo;
+    // Dates are entered as India-time calendar days; the offer ends at 23:59:59 that day.
+    setDate(current ? new Date(current.until + 5.5 * 3_600_000).toISOString().slice(0, 10) : '');
+    setUnlimited(current?.unlimitedScreens ?? true);
+  }, [settings.loading, settings.data, date]);
+  if (date === null) return null;
+
+  async function save(until: number | null) {
+    setBusy(true);
+    setMessage(null);
+    try {
+      const r = await call<{ extended: number }>('updateTrialPromo', { until, unlimitedScreens: unlimited });
+      setMessage({ tone: 'success', text: until === null ? t('adminSettings.trialOffer.ended') : t('adminSettings.trialOffer.saved', { count: r.extended }) });
+      if (until === null) setDate('');
+    } catch (err) {
+      setMessage({ tone: 'danger', text: errorMessage(err) });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="wxp-card admin-settings__section">
+      <h2 className="section-title">{t('adminSettings.trialOffer.title')}</h2>
+      <p className="wxp-muted">{offer.promo ? t('adminSettings.trialOffer.running', { trial: offer.text }) : t('adminSettings.trialOffer.none', { trial: offer.text })}</p>
+      {message ? <Alert tone={message.tone}>{message.text}</Alert> : null}
+      <div className="wxp-form__row">
+        <TextField label={t('adminSettings.trialOffer.until')} type="date" value={date} disabled={!canEdit} onChange={(e) => setDate(e.target.value)} />
+      </div>
+      <label className="checkbox-row">
+        <input type="checkbox" checked={unlimited} disabled={!canEdit} onChange={(e) => setUnlimited(e.target.checked)} />
+        {t('adminSettings.trialOffer.unlimited')}
+      </label>
+      <p className="wxp-field__hint">{t('adminSettings.trialOffer.hint')}</p>
+      {canEdit ? (
+        <div className="wxp-toolbar">
+          <Button variant="primary" disabled={busy || !date} onClick={() => void save(Date.parse(`${date}T23:59:59+05:30`))}>
+            {t('adminSettings.trialOffer.save')}
+          </Button>
+          {offer.promo ? (
+            <Button variant="tertiary" disabled={busy} onClick={() => void save(null)}>
+              {t('adminSettings.trialOffer.end')}
+            </Button>
+          ) : null}
+        </div>
       ) : null}
     </section>
   );

@@ -12,6 +12,8 @@ import {
   type SetOrgStatusInput,
   type SignupRequestDoc,
   type SubscriptionDoc,
+  trialEndFor,
+  type PlatformSettingsDoc,
 } from '@wallx-play/shared';
 import { auditedTransaction } from '../lib/audit';
 import { getOrg, requirePlatform } from '../lib/authz';
@@ -85,8 +87,9 @@ export async function reviewOrgSignup(
     // App store: new organizations use app pricing (every app free in the trial) once the app
     // catalog is set up; before that, plan pricing as before.
     const appPricing = input.decision === 'approve' && (await tx.get(db.collection(paths.apps()).where('base', '==', true).limit(1))).size > 0;
+    const settings = (await tx.get(db.doc(paths.platformSettings()))).data() as PlatformSettingsDoc | undefined;
     const entitlements =
-      input.decision === 'approve' ? await computeEntitlements(tx, db, orgId, TRIAL_PLAN_ID, at, undefined, appPricing ? { lines: [], trialing: true } : undefined) : null;
+      input.decision === 'approve' ? await computeEntitlements(tx, db, orgId, TRIAL_PLAN_ID, at, undefined, appPricing ? { lines: [], trialing: true } : undefined, true) : null;
 
     const next: Record<typeof input.decision, { org: OrgStatus; request: SignupRequestDoc['status'] }> = {
       approve: { org: 'active', request: 'approved' },
@@ -98,7 +101,9 @@ export async function reviewOrgSignup(
     // Trial on the trial plan; the screen limit comes from the plan.
     let subscription: SubscriptionDoc | null = null;
     if (entitlements) {
-      const sub = trialSubscription(TRIAL_PLAN_ID, TRIAL_DAYS, entitlements.limits.screens ?? 1, at, actor.uid, appPricing ? 'apps' : 'plan');
+      // Screens: the trial plan's limit, or (unlimited during a trial offer) the screens they expect.
+      const quantity = entitlements.limits.screens ?? Math.max(1, request.details?.expectedScreens ?? 1);
+      const sub = trialSubscription(TRIAL_PLAN_ID, TRIAL_DAYS, quantity, at, actor.uid, appPricing ? 'apps' : 'plan', trialEndFor(settings, at, TRIAL_DAYS));
       const state = billingState(sub, at);
       subscription = { ...sub, status: state.status, nextTransitionAt: state.nextTransitionAt };
     }

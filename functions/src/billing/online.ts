@@ -90,14 +90,15 @@ function gstFor(taxableMinor: number, settings: OnlinePaymentSettings, org: OrgD
 
 /**
  * The subscription a renewal pays for: reductions due by the new period's start applied, and an
- * organization still on the trial plan moved to the configured paid plan.
+ * organization still on the trial plan moved to the configured paid plan, paying for at least the
+ * screens it uses (a trial offer may have had no screen limit).
  */
-function renewalSubscription(sub: SubscriptionDoc, settings: OnlinePaymentSettings, trialPlan: boolean, periodStart: number): SubscriptionDoc {
+function renewalSubscription(sub: SubscriptionDoc, settings: OnlinePaymentSettings, trialPlan: boolean, periodStart: number, screensInUse: number): SubscriptionDoc {
   const due = sub.scheduledChange && sub.scheduledChange.effectiveAt <= periodStart;
   const after = due ? stateAfter({ screens: sub.quantity, lines: sub.apps ?? [] }, sub.scheduledChange) : null;
   return {
     ...sub,
-    ...(trialPlan && settings.trialPlanTo ? { planId: settings.trialPlanTo } : {}),
+    ...(trialPlan && settings.trialPlanTo ? { planId: settings.trialPlanTo, quantity: Math.max(sub.quantity, screensInUse) } : {}),
     ...(after
       ? {
           quantity: after.screens,
@@ -129,7 +130,8 @@ async function quote(
       throw new HttpsError('failed-precondition', 'WallX sets your plan before the first payment. Send a billing request or contact WallX.');
     }
     period = paymentPeriod(sub, periods, at);
-    const next = renewalSubscription(sub, settings, trialPlan, period.start);
+    const inUse = trialPlan ? (await tx.get(db.collection(paths.screens(org.id)).where('status', '==', 'authorized').count())).data().count : 0;
+    const next = renewalSubscription(sub, settings, trialPlan, period.start, inUse);
     const plan = trialPlan ? await readPlan(tx, db, next.planId) : current;
     const catalog = next.pricing === 'apps' ? await readAppCatalog(tx, db) : [];
     periodMinor = subscriptionAmount(plan, next, catalog);
@@ -256,7 +258,9 @@ export async function settleOrder(deps: Deps, orgId: string, orderId: string, ga
       period = paymentPeriod(sub, order.periods, at);
       const trialPlan = (await readPlan(tx, db, sub.planId)).tier === 'trial';
       const base = (await dueScheduledChange(tx, db, sub, at)) ?? sub;
-      const moved: SubscriptionDoc = trialPlan && settings.trialPlanTo ? { ...base, planId: settings.trialPlanTo } : base;
+      // Leaving the trial plan: pay for at least the screens in use (a trial offer may have had no limit).
+      const inUse = trialPlan ? (await tx.get(db.collection(paths.screens(orgId)).where('status', '==', 'authorized').count())).data().count : 0;
+      const moved: SubscriptionDoc = trialPlan && settings.trialPlanTo ? { ...base, planId: settings.trialPlanTo, quantity: Math.max(base.quantity, inUse) } : base;
       const plan = await readPlan(tx, db, moved.planId);
       const catalog = moved.pricing === 'apps' ? await readAppCatalog(tx, db) : [];
       next = {

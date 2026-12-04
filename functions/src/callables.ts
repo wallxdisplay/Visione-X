@@ -43,6 +43,7 @@ import {
   SaveAppInput,
   MoveToAppPricingInput,
   SetAppScreensInput,
+  UpdateTrialPromoInput,
   OrgActivityInput,
   ChangeAppsInput,
   SaveCostRatesInput,
@@ -125,6 +126,7 @@ import * as branding from './branding/branding';
 import * as appCatalog from './apps/catalog';
 import * as screenApps from './screens/screenApps';
 import * as appStore from './billing/appStore';
+import * as trialPromo from './billing/trialPromo';
 import * as costs from './costs/report';
 import * as online from './billing/online';
 import { reviewOrgSignup as reviewSvc, setOrgStatus as setOrgStatusSvc } from './orgs/review';
@@ -252,6 +254,7 @@ export const seedAppCatalog = callable(z.object({}), (deps, actor) => appCatalog
 export const moveToAppPricing = callable(MoveToAppPricingInput, billing.moveToAppPricing);
 export const setAppScreens = callable(SetAppScreensInput, screenApps.setAppScreens, { memory: '512MiB', timeoutSeconds: 120 });
 export const changeApps = callable(ChangeAppsInput, appStore.changeApps, { memory: '512MiB', timeoutSeconds: 120 });
+export const updateTrialPromo = callable(UpdateTrialPromoInput, trialPromo.updateTrialPromo, { memory: '512MiB', timeoutSeconds: 300 });
 export const saveCostRates = callable(SaveCostRatesInput, costs.saveCostRates);
 export const costReport = callable(CostReportInput, costs.costReport, { memory: '512MiB', timeoutSeconds: 300 });
 export const createPaymentOrder = callable(CreatePaymentOrderInput, online.createPaymentOrder, { secrets: PAYMENT_SECRETS });

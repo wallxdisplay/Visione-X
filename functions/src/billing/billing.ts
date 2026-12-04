@@ -76,7 +76,7 @@ export const summaryOf = (sub: SubscriptionDoc): OrgBillingSummary => ({
  * changes. Reads only: call it before the transaction's first write.
  */
 export async function trialEntitlements(tx: Transaction, db: Firestore, orgId: string, before: Pick<SubscriptionDoc, 'status'>, draft: SubscriptionDoc, now: number): Promise<EntitlementsDoc | null> {
-  if (draft.pricing !== 'apps') return null;
+  // (Plan pricing too: a trial offer's unlimited screens end with the trial.)
   const status = billingState(draft, now).status;
   if ((before.status === 'trialing') === (status === 'trialing')) return null;
   return entitlementsForSub(tx, db, orgId, { ...draft, status }, now);
@@ -495,7 +495,7 @@ export async function resolveBillingRequest({ db, now }: Deps, actor: Actor, inp
 }
 
 /** Subscription for a newly approved organization (trial on the trial plan). */
-export function trialSubscription(planId: string, trialDays: number, quantity: number, at: number, by: string, pricing: 'plan' | 'apps' = 'plan'): SubscriptionDoc {
+export function trialSubscription(planId: string, trialDays: number, quantity: number, at: number, by: string, pricing: 'plan' | 'apps' = 'plan', endsAt?: number): SubscriptionDoc {
   return {
     planId,
     pricing,
@@ -507,7 +507,7 @@ export function trialSubscription(planId: string, trialDays: number, quantity: n
     customPriceMinor: null,
     discountBps: 0,
     amountPerPeriodMinor: null,
-    trialEndsAt: at + trialDays * 86_400_000,
+    trialEndsAt: endsAt ?? at + trialDays * 86_400_000,
     currentPeriodStart: null,
     currentPeriodEnd: null,
     cancelAtPeriodEnd: false,

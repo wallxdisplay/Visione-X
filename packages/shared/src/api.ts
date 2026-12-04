@@ -216,6 +216,7 @@ export const CALLABLES = {
   moveToAppPricing: 'moveToAppPricing',
   setAppScreens: 'setAppScreens',
   changeApps: 'changeApps',
+  updateTrialPromo: 'updateTrialPromo',
   orgActivity: 'orgActivity',
   saveCostRates: 'saveCostRates',
   costReport: 'costReport',

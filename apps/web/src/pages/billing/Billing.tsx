@@ -73,7 +73,8 @@ export function Billing() {
     );
   }
   const plan = plans.data.find((p) => p.id === s.planId);
-  const limit = entitlements?.limits.screens ?? s.quantity;
+  // No limit (null) shows as ∞, e.g. during a free-trial offer with unlimited screens.
+  const limit = entitlements ? entitlements.limits.screens : s.quantity;
   // App pricing: the monthly bill as lines (base screens + apps).
   const lines =
     s.pricing === 'apps' && plan

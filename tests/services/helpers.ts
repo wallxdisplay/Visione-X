@@ -34,6 +34,8 @@ export async function resetEmulator() {
     method: 'DELETE',
   });
   await seedPlatformData(db, { overwrite: true });
+  // Tests describe the normal setup: the launch free-trial offer is off unless a test turns it on.
+  await db.doc('platform/settings').set({ trialPromo: null }, { merge: true });
   outbox.length = 0;
 }
 

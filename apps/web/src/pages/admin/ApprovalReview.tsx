@@ -8,11 +8,13 @@ import { call, errorMessage } from '../../lib/api';
 import { formatDateTime } from '../../lib/format';
 import { useDoc } from '../../lib/hooks';
 import { REQUEST_TONE } from './Approvals';
+import { useTrialOffer } from '../../lib/platformSettings';
 
 type Decision = 'approve' | 'reject' | 'request_info';
 
 export function ApprovalReview() {
   const { t } = useTranslation();
+  const trialOffer = useTrialOffer();
   const { requestId = '' } = useParams();
   const { platformRole } = useAuth();
   const request = useDoc<SignupRequestDoc>(paths.signupRequest(requestId));
@@ -131,7 +133,7 @@ export function ApprovalReview() {
         }
       >
         {error ? <Alert tone="danger">{error}</Alert> : null}
-        <p>{decision ? t(`admin.approvals.confirmBody.${decision}`, { org: d.orgName }) : ''}</p>
+        <p>{decision ? t(`admin.approvals.confirmBody.${decision}`, { org: d.orgName, trial: trialOffer.text }) : ''}</p>
         <TextAreaField
           label={needsMessage ? t('admin.approvals.messageRequired') : t('admin.approvals.messageOptional')}
           required={needsMessage}

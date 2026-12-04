@@ -47,7 +47,7 @@
       "quantity": "Screens",
       "quantityMax": "This plan allows up to {{count}} screens.",
       "quantityHint": "The customer’s screen limit. It has {{used}} screens in use.",
-      "trial": "Start with a {{days}}-day free trial (you pay nothing until you start billing)",
+      "trial": "Start with {{trial}} (you pay nothing until you start billing)",
       "autoApproved": "Organizations you create are approved at once. You and your team can manage them; the customer’s owner can switch that off.",
       "planFor": "Plan and screens for {{name}}",
       "newMonthly": "You will pay {{amount}} per month for this customer (plus GST).",

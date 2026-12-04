@@ -31,6 +31,10 @@ export interface PlatformSettingsDoc {
   signupsOpen?: boolean;
   /** Online payments (Razorpay): off until WallX switches them on. */
   payments?: OnlinePaymentSettings;
+  /** Free-trial offer; absent = LAUNCH_TRIAL_PROMO, null = ended. */
+  trialPromo?: TrialPromo | null;
+  /** The offer end date that current trials were last extended to (set by the monitor). */
+  trialPromoApplied?: number | null;
   playerSignerSha256?: string;
   updatedAt?: number;
   updatedBy?: string;
@@ -51,3 +55,37 @@ export function activeBanner(settings: PlatformSettingsDoc | undefined, now: num
 }
 
 export const signupsOpen = (settings: PlatformSettingsDoc | undefined) => settings?.signupsOpen !== false;
+
+// ---------------------------------------------------------------- free-trial offer
+
+/** A time-limited offer: every trial runs until `until`, with unlimited screens if set. */
+export interface TrialPromo {
+  until: number;
+  unlimitedScreens: boolean;
+}
+
+/**
+ * Launch offer: everyone gets a free trial with unlimited screens until 4 June 2027 (end of
+ * day, India time). Staff can change or end it in Platform settings; after it, trials are back
+ * to TRIAL_DAYS with the trial plan's limits.
+ */
+export const LAUNCH_TRIAL_PROMO: TrialPromo = { until: Date.parse('2027-06-04T23:59:59+05:30'), unlimitedScreens: true };
+
+/** The offer running now, if any (absent setting = the launch offer; null = ended by staff). */
+export function activeTrialPromo(settings: Pick<PlatformSettingsDoc, 'trialPromo'> | undefined, now: number): TrialPromo | null {
+  const promo = settings?.trialPromo === undefined ? LAUNCH_TRIAL_PROMO : settings.trialPromo;
+  return promo && now < promo.until ? promo : null;
+}
+
+/** When a trial starting now ends: the offer's end while it runs, else after `days`. */
+export function trialEndFor(settings: Pick<PlatformSettingsDoc, 'trialPromo'> | undefined, now: number, days: number): number {
+  const normal = now + days * 86_400_000;
+  const promo = activeTrialPromo(settings, now);
+  return promo ? Math.max(promo.until, normal) : normal;
+}
+
+/** Super Admin: change the offer's end date, or end it (until null). */
+export const UpdateTrialPromoInput = z.object({
+  until: z.number().int().positive().nullable(),
+  unlimitedScreens: z.boolean(),
+});

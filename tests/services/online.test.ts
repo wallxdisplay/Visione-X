@@ -3,6 +3,9 @@ import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { paths, type PaymentDoc, type PaymentOrderDoc, type SubscriptionDoc } from '@wallx-play/shared';
 import { changeApps } from '../../functions/src/billing/appStore';
 import { confirmPayment, createPaymentOrder, handleRazorpayWebhook, updatePaymentSettings } from '../../functions/src/billing/online';
+import { updateTrialPromo } from '../../functions/src/billing/trialPromo';
+import { handle } from '../../functions/src/api/router';
+import { claimDevice } from '../../functions/src/screens/screens';
 import type { Deps } from '../../functions/src/lib/context';
 import { reviewOrgSignup } from '../../functions/src/orgs/review';
 import { submitOrgSignup } from '../../functions/src/orgs/signup';
@@ -128,6 +131,18 @@ describe('online payments', () => {
     payments.set('pay_T4abcdef', { id: 'pay_T4abcdef', order_id: q.order!.id, amount: q.amountMinor, currency: 'INR', status: 'captured' });
     await confirmPayment(deps, alice, { orgId, orderId: q.order!.id, paymentId: 'pay_T4abcdef', signature: sign(q.order!.id, 'pay_T4abcdef') });
     expect(await sub()).toMatchObject({ planId: 'starter', pricing: 'plan', status: 'active', amountPerPeriodMinor: 59_800 });
+  });
+
+  it('a trial with more screens than it signed up for pays for the screens it uses', async () => {
+    await enable();
+    await updateTrialPromo(deps, superadmin, { until: deps.now() + 180 * DAY, unlimitedScreens: true });
+    for (const n of ['A', 'B', 'C']) {
+      const reg = await handle(deps, { method: 'POST', path: '/api/v1/devices/register', headers: {}, ip: '10.0.0.9', body: { hardware: { manufacturer: 'X', model: 'Box', androidVersion: '12', sdkInt: 31, appVersion: '0.19.0', display: { width: 1920, height: 1080 } } } });
+      await claimDevice(deps, alice, { orgId, pairingCode: (reg.body as { pairingCode: string }).pairingCode, name: n, siteId: null, groupIds: [], orientation: 'landscape', resolution: { width: 1920, height: 1080 } });
+    }
+    expect((await sub()).quantity).toBe(2);
+    // 3 screens in use × ₹299 + Weather ₹49.
+    expect(await createPaymentOrder(deps, alice, { orgId, kind: 'renewal', periods: 1, create: false })).toMatchObject({ periodMinor: 3 * 29_900 + 4_900 });
   });
 
   it('staff cannot switch it on without the secrets', async () => {

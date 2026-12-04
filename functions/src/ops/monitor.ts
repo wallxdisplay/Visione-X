@@ -8,6 +8,7 @@ import { recordScreenEvents } from '../reports/events';
 import { endEmergency } from './emergency';
 import { runSensorMonitor } from '../sensors/monitor';
 import { runBillingMonitor } from '../billing/monitor';
+import { applyTrialPromo } from '../billing/trialPromo';
 import { expireSupportGrants } from '../support/access';
 
 /**
@@ -30,6 +31,7 @@ export async function runMonitor(
   billingTransitions: number;
   billingReminders: number;
   supportExpired: number;
+  trialsExtended: number;
 }> {
   const { db, now } = deps;
   const at = now();
@@ -82,6 +84,7 @@ export async function runMonitor(
   }
 
   const sensors = await runSensorMonitor(deps);
+  const trialsExtended = await applyTrialPromo(deps);
   const billing = await runBillingMonitor(deps);
   const supportExpired = await expireSupportGrants(deps);
   return {
@@ -93,6 +96,7 @@ export async function runMonitor(
     billingTransitions: billing.transitions,
     billingReminders: billing.reminders,
     supportExpired,
+    trialsExtended,
   };
 }
 

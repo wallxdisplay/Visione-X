@@ -11,7 +11,7 @@ import { call, errorMessage } from '../../lib/api';
 import { db } from '../../lib/firebase';
 import { formatDateTime } from '../../lib/format';
 import { useQueryData } from '../../lib/hooks';
-import { usePlatformSettings } from '../../lib/platformSettings';
+import { usePlatformSettings, useTrialOffer } from '../../lib/platformSettings';
 import { OrgSignupForm, toFormValues } from './OrgSignupForm';
 
 export function Onboarding() {
@@ -30,6 +30,7 @@ export function Onboarding() {
   );
   const [busy, setBusy] = useState(false);
   const settings = usePlatformSettings();
+  const trialOffer = useTrialOffer();
   const [error, setError] = useState<string | null>(null);
   const [startNew, setStartNew] = useState(false);
   const [response, setResponse] = useState('');
@@ -145,6 +146,7 @@ export function Onboarding() {
       <main className="onboarding__main">
         <h1>{t('onboarding.title')}</h1>
         <p className="auth__desc">{t('onboarding.description')}</p>
+        {trialOffer.promo ? <Alert tone="success">{t('trialOffer.signupBanner', { trial: trialOffer.text })}</Alert> : null}
         {hasActiveOrg ? (
           <Alert tone="success">
             {t('onboarding.hasActiveOrg')} <Link to="/">{t('onboarding.goToDashboard')}</Link>

@@ -45,6 +45,8 @@ import {
   type SetPartnerSubscriptionInput,
   type SubscriptionDoc,
   type UserAccountMembership,
+  trialEndFor,
+  type PlatformSettingsDoc,
 } from '@wallx-play/shared';
 import { afterSeats, checkLines, notifyStatusChange, priceLines, readAppCatalog, subscriptionAmount, subscriptionLines, trialEntitlements, trialSubscription, writeSubscription } from '../billing/billing';
 import { entitlementsForSub } from '../lib/entitlements';
@@ -325,7 +327,8 @@ export async function createPartnerOrg(deps: Deps, actor: Actor, input: z.infer<
     const lines = appPricing ? priceLines(input.apps ?? [], [], catalog, at) : [];
     if (appPricing) await checkLines(tx, db, orgId, lines, catalog, input.quantity, []);
 
-    const base = trialSubscription(plan.id, PARTNER_TRIAL_DAYS, input.quantity, at, actor.uid, appPricing ? 'apps' : 'plan');
+    const settings = (await tx.get(db.doc(paths.platformSettings()))).data() as PlatformSettingsDoc | undefined;
+    const base = trialSubscription(plan.id, PARTNER_TRIAL_DAYS, input.quantity, at, actor.uid, appPricing ? 'apps' : 'plan', trialEndFor(settings, at, PARTNER_TRIAL_DAYS));
     const draft: SubscriptionDoc = trial
       ? { ...base, apps: lines, billedTo: input.accountId }
       : { ...base, apps: lines, billedTo: input.accountId, trialEndsAt: null, currentPeriodStart: at, currentPeriodEnd: account.paidThrough ?? null };
