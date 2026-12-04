@@ -33,8 +33,8 @@ export interface PlatformSettingsDoc {
   payments?: OnlinePaymentSettings;
   /** Free-trial offer; absent = LAUNCH_TRIAL_PROMO, null = ended. */
   trialPromo?: TrialPromo | null;
-  /** The offer end date that current trials were last extended to (set by the monitor). */
-  trialPromoApplied?: number | null;
+  /** What the monitor last applied to running and lapsed trials ("<end date>:<rule version>"). */
+  trialPromoApplied?: string | number | null;
   playerSignerSha256?: string;
   updatedAt?: number;
   updatedBy?: string;

@@ -1,7 +1,8 @@
 /**
  * Free-trial offer (launch: free until 4 June 2027 with unlimited screens). New trials already end
  * on the offer's end date (trialEndFor) and trials get unlimited screens in computeEntitlements;
- * this extends organizations that were already in a trial, once per offer end date, and lets
+ * this extends organizations already in a trial (or whose free trial ran out unpaid), once per
+ * offer end date, and lets
  * Super Admin change or end the offer. When the date passes, everything is back to the normal
  * TRIAL_DAYS trial on its own: those trials end, the monitor ends them and limits are recomputed.
  */
@@ -10,9 +11,12 @@ import type { z } from 'zod';
 import {
   PLATFORM_AUDIT_CHAIN,
   activeTrialPromo,
+  billingState,
   normalizeSubscription,
   paths,
+  type OrgDoc,
   type PlatformSettingsDoc,
+  type TrialPromo,
   type SubscriptionDoc,
   type UpdateTrialPromoInput,
 } from '@wallx-play/shared';
@@ -22,10 +26,15 @@ import type { Actor, Deps } from '../lib/context';
 import { entitlementsForSub } from '../lib/entitlements';
 import { writeSubscription } from './billing';
 
+/** What applyTrialPromo has done: the offer's end date and the rule version (2: lapsed trials too). */
+const appliedMarker = (promo: TrialPromo) => `${promo.until}:2`;
+
 /**
- * Organizations still in their free trial get it extended to the offer's end date, and their
- * entitlements recomputed (unlimited screens). Runs from the monitor; does nothing once done for
- * the current end date or when no offer runs. Returns how many trials were extended.
+ * Brings organizations onto the offer, once per end date (runs from the monitor):
+ * - a free trial still running is extended to the offer's end date;
+ * - a free trial that ran out without any payment ever recorded (not billed to a reseller)
+ *   starts again until then — "free trial for everyone". Organizations that paid stay as they are.
+ * Entitlements are recomputed (unlimited screens). Returns how many trials were extended or restarted.
  */
 export async function applyTrialPromo(deps: Deps): Promise<number> {
   const { db, now } = deps;
@@ -33,21 +42,23 @@ export async function applyTrialPromo(deps: Deps): Promise<number> {
   const settingsRef = db.doc(paths.platformSettings());
   const settings = (await settingsRef.get()).data() as PlatformSettingsDoc | undefined;
   const promo = activeTrialPromo(settings, at);
-  if (!promo || settings?.trialPromoApplied === promo.until) return 0;
+  if (!promo || settings?.trialPromoApplied === appliedMarker(promo)) return 0;
 
-  const trialing = await db.collection(paths.orgs()).where('billing.status', '==', 'trialing').get();
+  const candidates = await db.collection(paths.orgs()).where('billing.status', 'in', ['trialing', 'restricted']).get();
   let extended = 0;
-  for (const org of trialing.docs) {
+  for (const org of candidates.docs) {
+    if ((org.data() as OrgDoc).status !== 'active') continue; // suspended by WallX: leave alone
     try {
       await auditedTransaction(db, [org.id], async (tx, audit) => {
         const raw = (await tx.get(db.doc(paths.orgSubscription(org.id)))).data() as SubscriptionDoc | undefined;
         if (!raw) return;
         const sub = normalizeSubscription(raw);
-        // Only a running free trial (not a paid period, not a lapsed one).
-        if (sub.status !== 'trialing' || sub.currentPeriodEnd !== null || sub.trialEndsAt === null) return;
-        const longer = sub.trialEndsAt < promo.until;
+        const running = sub.status === 'trialing' && sub.currentPeriodEnd === null && sub.trialEndsAt !== null;
+        const lapsedFree = sub.status === 'restricted' && sub.lastPaymentAt === null && !sub.billedTo;
+        if (!running && !lapsedFree) return;
+        const longer = lapsedFree || (sub.trialEndsAt ?? 0) < promo.until;
         const next: SubscriptionDoc = longer ? { ...sub, trialEndsAt: promo.until, reminders: [], updatedAt: at, updatedBy: 'trial-offer' } : sub;
-        const entitlements = await entitlementsForSub(tx, db, org.id, next, at);
+        const entitlements = await entitlementsForSub(tx, db, org.id, { ...next, status: billingState(next, at).status }, at);
         if (longer) writeSubscription(tx, db, org.id, next, at);
         tx.set(db.doc(paths.orgEntitlements(org.id)), entitlements);
         if (longer) {
@@ -59,7 +70,7 @@ export async function applyTrialPromo(deps: Deps): Promise<number> {
             orgId: org.id,
             action: 'billing.trial.extended',
             target: { type: 'subscription', id: org.id },
-            data: { from: sub.trialEndsAt, to: promo.until, unlimitedScreens: promo.unlimitedScreens },
+            data: { from: sub.trialEndsAt, to: promo.until, restarted: lapsedFree, unlimitedScreens: promo.unlimitedScreens },
           });
         }
       });
@@ -67,8 +78,8 @@ export async function applyTrialPromo(deps: Deps): Promise<number> {
       logger.error('Trial offer: extending a trial failed', { orgId: org.id, err: String(err) });
     }
   }
-  await settingsRef.set({ trialPromoApplied: promo.until }, { merge: true });
-  logger.info('Trial offer applied', { until: promo.until, trials: trialing.size, extended });
+  await settingsRef.set({ trialPromoApplied: appliedMarker(promo) }, { merge: true });
+  logger.info('Trial offer applied', { until: promo.until, candidates: candidates.size, extended });
   return extended;
 }
 

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { paths, type EntitlementsDoc, type SubscriptionDoc } from '@wallx-play/shared';
 import { handle } from '../../functions/src/api/router';
+import * as billing from '../../functions/src/billing/billing';
 import { applyTrialPromo, updateTrialPromo } from '../../functions/src/billing/trialPromo';
 import { runMonitor } from '../../functions/src/ops/monitor';
 import { reviewOrgSignup } from '../../functions/src/orgs/review';
@@ -64,6 +65,23 @@ describe('free-trial offer', () => {
     const after = await newOrg('carol');
     expect((await sub(after)).trialEndsAt).toBe(deps.now() + 14 * DAY);
     expect((await ent(after)).limits.screens).toBe(2);
+  });
+
+  it('a free trial that ran out unpaid starts again; a customer who paid and lapsed does not', async () => {
+    const lapsedFree = await newOrg('alice');
+    const lapsedPaid = await newOrg('bob');
+    await billing.updateSubscription(deps, user('bill', { platformRole: 'billing' }), { orgId: lapsedPaid, planId: 'starter', interval: 'monthly', quantity: 2, customPriceMinor: null, discountBps: 0, repriceApps: false, reason: 'Paying customer' });
+    await billing.recordPayment(deps, user('bill', { platformRole: 'billing' }), { orgId: lapsedPaid, amountMinor: 1, method: 'upi', reference: 'UTR-1', paidAt: deps.now(), periods: 1 });
+    advance(60 * DAY);
+    await runMonitor(deps);
+    expect((await sub(lapsedFree)).status).toBe('restricted');
+    expect((await sub(lapsedPaid)).status).toBe('restricted');
+
+    const until = deps.now() + 180 * DAY;
+    expect(await updateTrialPromo(deps, superadmin, { until, unlimitedScreens: true })).toEqual({ extended: 1 });
+    expect(await sub(lapsedFree)).toMatchObject({ status: 'trialing', trialEndsAt: until });
+    expect((await ent(lapsedFree)).limits.screens).toBeNull();
+    expect((await sub(lapsedPaid)).status).toBe('restricted');
   });
 
   it('staff can end the offer early: new trials are normal, running ones keep their date', async () => {
