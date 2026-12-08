@@ -375,8 +375,12 @@ export class Agent extends EventEmitter {
     const now = this.clock();
     if (now - Math.max(this.lastPageReport, this.startedAt, this.lastBrowserRestart) < PAGE_STALL_MS) return false;
     this.lastBrowserRestart = now;
-    this.addError('The player page stopped responding; restarting the browser.');
-    await closeBrowser(this.config.cdpPort).catch(() => undefined);
+    const message = this.lastPageReport
+      ? 'The player page stopped responding; restarting the browser.'
+      : 'The player page has not reported since the browser started (blank page or crashed renderer?); restarting the browser.';
+    this.addError(message);
+    console.warn(`WallX Play agent: ${message}`);
+    await closeBrowser(this.config.cdpPort).catch((e: unknown) => console.warn(`WallX Play agent: could not close the browser: ${String(e)}`));
     return true;
   }
 

@@ -63,6 +63,7 @@ installer must be run.)
 | `port` | `4510` | Local port of the player page (127.0.0.1 only) |
 | `cdpPort` | `9222` | Chromium's local DevTools port, used for screenshots and the page watchdog; `0` turns both off |
 | `session` | `cage` | `cage` or `x11` (change it by running the installer with `--session`) |
+| `render` | `auto` | `auto`: the board's GPU on 64-bit boards, software rendering on 32-bit ARM, and a step down to software whenever Chromium keeps crashing · `gpu`: always the GPU · `software`: never the GPU |
 | `chromiumFlags` | `[]` | Extra Chromium switches for your board, e.g. `["--use-gl=egl"]` |
 
 After a change: `sudo systemctl restart wallx-player-agent wallx-player-kiosk`.
@@ -75,6 +76,12 @@ user only).
 - **Logs:** `journalctl -u wallx-player-agent -u wallx-player-kiosk -f`
 - **Black screen:** reinstall with `sudo ./install.sh --session x11`. Check that Chromium starts
   at all on your image (`chromium --version`).
+- **Black or white screen that comes and goes, "GPU process isn't usable" in the log:** Chromium's
+  GPU process is crashing (no working GL driver, or a 32-bit build). The kiosk notices after three
+  quick exits and switches to software rendering by itself; `journalctl -u wallx-player-kiosk`
+  shows the `rendering tier` in use. To skip the wait, set `"render": "software"` in the config
+  and restart the kiosk. Software rendering is fine for images and simple layouts; 1080p video
+  needs the GPU.
 - **Screen resolution:** the board picks it from the screen. To force one, add for example
   `video=HDMI-A-1:1920x1080@60` to the kernel command line (Armbian: `extraargs=` in
   `/boot/armbianEnv.txt`) and restart.

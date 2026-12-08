@@ -25,13 +25,13 @@ Before you start: the server must accept Linux players (deployed with the Linux 
 
 ## 3. Copy the package from the PC (PowerShell on Windows)
 ```powershell
-scp D:\Visione-x\apps\linux-player\dist\wallx-player-linux-0.1.0.tar.gz YOUR_USER@BOARD_IP:~/
+scp D:\Visione-x\apps\linux-player\dist\wallx-player-linux-0.1.2.tar.gz YOUR_USER@BOARD_IP:~/
 ```
 
 ## 4. Install (on the board)
 ```bash
-tar xzf wallx-player-linux-0.1.0.tar.gz
-cd wallx-player-linux-0.1.0
+tar xzf wallx-player-linux-0.1.2.tar.gz
+cd wallx-player-linux-0.1.2
 sudo ./install.sh
 ```
 - It installs Node.js, Chromium, cage and fonts (takes 5–15 minutes).
@@ -62,7 +62,8 @@ Tick each one; note anything different.
 | 15 | Leave it running overnight | Still playing next day; Diagnostics memory similar |
 
 ## 6. If something goes wrong
-- **Black screen after install:** `cd ~/wallx-player-linux-0.1.0 && sudo ./install.sh --session x11`, then `sudo reboot`.
+- **Black screen after install:** `cd ~/wallx-player-linux-0.1.2 && sudo ./install.sh --session x11`, then `sudo reboot`.
+- **Screen flashes black/white, log says "GPU process isn't usable":** the player switches to software rendering by itself after three crashes. To force it at once: `sudo nano /etc/wallx-player/config.json`, set `"render": "software"`, then `sudo systemctl restart wallx-player-kiosk`.
 - **Get a console while the player runs:** Ctrl+Alt+F2 (log in); Ctrl+Alt+F7 back to the player.
 - **Is it running?** `systemctl status wallx-player-agent wallx-player-kiosk`
 

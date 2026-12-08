@@ -33,6 +33,7 @@ describe('installer config', () => {
     expect(saved).toMatchObject({ apiBase: 'https://example.test/api/v1', cdpPort: 0, port: 4510, session: 'x11' });
     expect(configure.get(file, 'chromiumFlags')).toBe('--use-gl=egl\n--foo');
     expect(configure.get(file, 'cdpPort')).toBe('0');
+    expect(configure.get(file, 'render')).toBe('auto');
     // Options given to the installer win.
     expect(configure.write(file, 'http://192.168.1.5:5001/api/v1/', 'cage')).toBe('cage');
     expect(configure.get(file, 'apiBase')).toBe('http://192.168.1.5:5001/api/v1');

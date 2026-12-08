@@ -15,6 +15,7 @@ const DEFAULTS = {
   port: 4510,
   cdpPort: 9222,
   session: 'cage',
+  render: 'auto',
   chromiumFlags: [],
 };
 
