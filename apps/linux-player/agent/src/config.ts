@@ -23,7 +23,7 @@ export interface AgentConfig {
   rebootCommand: string[];
 }
 
-export const APP_VERSION = '0.1.2';
+export const APP_VERSION = '0.1.3';
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env, file = env.WALLX_CONFIG ?? '/etc/wallx-player/config.json'): AgentConfig {
   let fromFile: Partial<AgentConfig> = {};

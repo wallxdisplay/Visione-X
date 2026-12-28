@@ -63,7 +63,7 @@ function fakeApi() {
       }
       if (req.url === '/devices/register') {
         s.registered++;
-        expect(parsed.hardware).toMatchObject({ platform: 'linux', appVersion: '0.1.2' });
+        expect(parsed.hardware).toMatchObject({ platform: 'linux', appVersion: '0.1.3' });
         return json(201, { deviceId: 'dev1', deviceSecret: 'secret1', pairingCode: 'ABC123', pairingExpiresAt: 9e12, pairingUrl: 'https://x/screens?pair=ABC123' });
       }
       if (!authed || s.revoked) return json(401, { error: 'unauthenticated' });
@@ -136,7 +136,7 @@ beforeEach(async () => {
   api = fakeApi();
   const base = await api.start();
   servers.push(api.server);
-  const config: AgentConfig = { apiBase: base, dataDir: dir, port: 0, cdpPort: 0, appVersion: '0.1.2', uiDir: join(dir, 'ui'), rebootCommand: ['true'] };
+  const config: AgentConfig = { apiBase: base, dataDir: dir, port: 0, cdpPort: 0, appVersion: '0.1.3', uiDir: join(dir, 'ui'), rebootCommand: ['true'] };
   agent = new Agent(config);
 });
 
@@ -192,7 +192,7 @@ describe('Linux player agent', () => {
     ];
     await agent.tick();
     expect(api.s.results.map((r) => [r.id, r.status])).toEqual([['c1', 'done'], ['c2', 'failed'], ['c3', 'failed']]);
-    expect(api.s.results[0]!.result).toMatchObject({ platform: 'linux', appVersion: '0.1.2' });
+    expect(api.s.results[0]!.result).toMatchObject({ platform: 'linux', appVersion: '0.1.3' });
   });
 
   it('starts over as a new device when the server no longer knows it', async () => {

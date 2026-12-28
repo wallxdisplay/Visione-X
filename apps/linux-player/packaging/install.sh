@@ -91,7 +91,7 @@ MEM_MB="$(awk '/^MemTotal:/ { print int($2 / 1024) }' /proc/meminfo)"
 say "WallX Play player $VERSION on $MODEL ($ARCH, ${MEM_MB} MB RAM), $SESSION kiosk session"
 case "$ARCH" in
   aarch64 | arm64 | x86_64) ;;
-  armv7l | armhf) warn "32-bit ARM: software rendering only (images and simple layouts); needs Node.js and Chromium for armhf from the distribution." ;;
+  armv7l | armhf) warn "32-bit ARM: minimal software rendering only (images and simple layouts); needs Node.js and Chromium for armhf from the distribution." ;;
   *) warn "Untested architecture $ARCH." ;;
 esac
 [ "${MEM_MB:-0}" -ge 1500 ] || warn "Less than 2 GB of RAM: images and simple layouts only; video may stutter."

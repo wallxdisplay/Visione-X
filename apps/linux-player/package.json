@@ -1,6 +1,6 @@
 {
   "name": "@wallx-play/linux-player",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "private": true,
   "type": "module",
   "description": "WallX Play player for Linux boards (Banana Pi and similar): local agent + kiosk browser page.",

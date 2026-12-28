@@ -8,12 +8,14 @@
 # Rendering: Chromium's GPU process is the part that fails most often on small boards (no working
 # GL driver, 32-bit builds, little RAM): it aborts a few times, Chromium gives up with "GPU process
 # isn't usable" and the screen stays black. So the browser runs in one of three rendering tiers and
-# steps down a tier by itself when it keeps exiting within a short time:
+# steps down a tier by itself when Chromium's GPU process keeps crashing or Chromium keeps exiting:
 #   0  hardware    the board's GPU driver (default on 64-bit boards)
-#   1  software    no GPU: software compositing (default on 32-bit ARM)
-#   2  minimal     software, GL off entirely, GPU work inside the browser process, no GPU sandbox
-# `render` in /etc/wallx-player/config.json: "auto" (default), "gpu" (stay at tier 0) or
-# "software" (start at tier 1). The tier in use is logged to the journal on every start.
+#   1  software    no GPU: software compositing, still in a separate GPU process
+#   2  minimal     software, GL off, compositing inside the browser process, no GPU sandbox
+#                  (default on 32-bit ARM: the separate GPU process aborts there, and one process
+#                  less saves memory on 1 GB boards)
+# `render` in /etc/wallx-player/config.json: "auto" (default), "gpu" (stay at tier 0), "software"
+# (tier 1 or lower) or "minimal" (tier 2). The tier in use is logged on every start.
 set -uo pipefail
 
 PLATFORM="${1:-wayland}"
@@ -57,7 +59,8 @@ fi
 
 # ---- rendering tier -------------------------------------------------------------------------
 # State: "<tier> <short runs in a row>", kept in the profile so it survives restarts. A run shorter
-# than SHORT_RUN seconds that was not a clean exit counts as a crash; CRASHES_TO_STEP of them in a row step the tier down.
+# than SHORT_RUN seconds that was not a clean exit counts as a crash; CRASHES_TO_STEP of them in a
+# row step the tier down. Repeated GPU-process crashes during a run step it down at once.
 # Delete the file (or set render to "gpu") to try the GPU again after a driver update.
 STATE="$PROFILE/render-state"
 SHORT_RUN=300
@@ -66,10 +69,11 @@ MAX_TIER=2
 
 ARCH="$(uname -m)"
 START_TIER=0
-case "$ARCH" in armv7l | armv6l | armhf) START_TIER=1 ;; esac
+case "$ARCH" in armv7l | armv6l | armhf) START_TIER=2 ;; esac
 case "$RENDER" in
   gpu) START_TIER=0 ;;
-  software) START_TIER=1 ;;
+  software) [ "$START_TIER" -ge 1 ] || START_TIER=1 ;;
+  minimal) START_TIER=2 ;;
 esac
 
 TIER=$START_TIER
@@ -147,16 +151,45 @@ log "rendering tier $TIER (${TIER_NAMES[$TIER]}) on $ARCH, $PLATFORM, render=${R
 
 STARTED=$(date +%s)
 STOPPED=0
+GPU_FAILED="$PROFILE/gpu-failed"
+rm -f "$GPU_FAILED"
 "$CHROMIUM" "${FLAGS[@]}" "$PAGE" > >(tee -a "$KLOG" >&2) 2>&1 &
 CHILD=$!
+WATCHER=""
 trap 'STOPPED=1; kill -TERM "$CHILD" 2>/dev/null' TERM INT HUP
+
+# GPU watch: Chromium restarts a crashed GPU process again and again before it gives up ("GPU
+# process isn't usable"), which takes minutes on a slow board. Three GPU-process crashes in one run
+# are enough: stop Chromium and step down a tier now. Not needed at the last tier (no GPU process).
+if [ "$TIER" -lt "$MAX_TIER" ] && [ "$RENDER" != "gpu" ]; then
+  (
+    while kill -0 "$CHILD" 2>/dev/null; do
+      sleep 3
+      CRASHES="$(grep -cE "GPU process exited unexpectedly|GPU process crashed" "$KLOG" 2>/dev/null)"
+      if [ "${CRASHES:-0}" -ge 3 ] || grep -q "GPU process isn't usable" "$KLOG" 2>/dev/null; then
+        : >"$GPU_FAILED"
+        kill -TERM "$CHILD" 2>/dev/null
+        break
+      fi
+    done
+  ) &
+  WATCHER=$!
+fi
+
 wait "$CHILD"
 STATUS=$?
+# A stop signal ends `wait` early; give Chromium a moment to exit, then collect its status.
+if kill -0 "$CHILD" 2>/dev/null; then wait "$CHILD"; STATUS=$?; fi
+[ -n "$WATCHER" ] && kill "$WATCHER" 2>/dev/null
 RAN=$(( $(date +%s) - STARTED ))
 
 # Bookkeeping for the next start: a short run that was not a clean exit or a stop by systemd is a
 # crash; a long run clears the count.
-if [ "$STOPPED" = 1 ] || [ "$STATUS" = 0 ]; then
+if [ -f "$GPU_FAILED" ] && [ "$TIER" -lt "$MAX_TIER" ]; then
+  TIER=$((TIER + 1))
+  SHORT=0
+  log "Chromium's GPU process kept crashing (${RAN}s); switching to rendering tier $TIER (${TIER_NAMES[$TIER]})"
+elif [ "$STOPPED" = 1 ] || [ "$STATUS" = 0 ]; then
   :
 elif [ "$RAN" -lt "$SHORT_RUN" ]; then
   SHORT=$((SHORT + 1))
