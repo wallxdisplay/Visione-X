@@ -30,6 +30,10 @@
   font-size: 24px;
   font-variant-numeric: tabular-nums;
 }
+.reports__stat-hint {
+  font-size: 12px;
+  line-height: 1.35;
+}
 .wxp-table .reports__num,
 .reports__num {
   text-align: right;

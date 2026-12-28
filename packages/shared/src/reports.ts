@@ -123,14 +123,27 @@ export interface PlaybackReport {
   timezone: string;
   totals: PlayCounts & { screens: number; items: number };
   byContent: Array<PlayCounts & { kind: PlayKind; id: string; name: string; screens: number }>;
-  byScreen: Array<PlayCounts & { screenId: string; name: string; siteId: string | null }>;
-  byDay: Array<PlayCounts & { date: string }>;
+  /**
+   * Player running time in the period, online and offline (offline = on − online). Players count
+   * plays while offline and upload them later, so plays include both. Null when no screen in view
+   * reported uptime (players before 0.14.0, or a plan without screen diagnostics).
+   */
+  uptime: { onSeconds: number; onlineSeconds: number } | null;
+  /** Screens with plays or running time; onSeconds/onlineSeconds are null without uptime. */
+  byScreen: Array<PlayCounts & RunningTime & { screenId: string; name: string; siteId: string | null }>;
+  byDay: Array<PlayCounts & RunningTime & { date: string }>;
   /** Plays per local hour of day (0–23), summed over the range. */
   byHour: number[];
   /** Detail for CSV export: one row per day, screen and content item. */
   rows: Array<PlayCounts & { date: string; screenId: string; kind: PlayKind; id: string }>;
   /** True when `rows` was cut at PLAY_REPORT_MAX_ROWS (totals are still complete). */
   rowsTruncated: boolean;
+}
+
+/** Seconds the player ran and, of those, was online; null when it sent no uptime. */
+export interface RunningTime {
+  onSeconds: number | null;
+  onlineSeconds: number | null;
 }
 
 export const PLAY_REPORT_MAX_ROWS = 50_000;

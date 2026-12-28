@@ -201,10 +201,20 @@ export async function playbackReport(deps: Deps, actor: Actor, input: z.infer<ty
   const snap = await q.limit(MAX_DOCS + 1).get();
   if (snap.size > MAX_DOCS) throw new HttpsError('resource-exhausted', 'Too much data for one report: choose fewer days, a site or a screen.');
   const scope = member.siteScope ?? [];
-  // Days that only carry uptime or diagnostics (no plays) are not part of this report.
-  const docs = snap.docs
-    .map((d) => d.data() as PlayStatsDoc)
-    .filter((d) => (d.plays ?? 0) > 0 && (!scope.length || (!!d.siteId && scope.includes(d.siteId))));
+  const inScope = snap.docs.map((d) => d.data() as PlayStatsDoc).filter((d) => !scope.length || (!!d.siteId && scope.includes(d.siteId)));
+  // Plays come from days with plays; running time (online + offline) from days with uptime.
+  const docs = inScope.filter((d) => (d.plays ?? 0) > 0);
+  const upDocs = inScope.filter((d) => d.onSeconds !== undefined);
+  const upZero = (): UptimeCounts => ({ on: 0, online: 0 });
+  const upAdd = (a: UptimeCounts, d: PlayStatsDoc): UptimeCounts => ({ on: a.on + (d.onSeconds ?? 0), online: a.online + (d.onlineSeconds ?? 0) });
+  const screenUp = new Map<string, UptimeCounts>();
+  const dayUp = new Map<string, UptimeCounts>();
+  let upTotal = upZero();
+  for (const d of upDocs) {
+    upTotal = upAdd(upTotal, d);
+    screenUp.set(d.screenId, upAdd(screenUp.get(d.screenId) ?? upZero(), d));
+    dayUp.set(d.date, upAdd(dayUp.get(d.date) ?? upZero(), d));
+  }
 
   const add = (a: PlayCounts, b: PlayCounts) => ({ plays: a.plays + (b.plays ?? 0), seconds: a.seconds + (b.seconds ?? 0) });
   const zero = (): PlayCounts => ({ plays: 0, seconds: 0 });
@@ -245,9 +255,10 @@ export async function playbackReport(deps: Deps, actor: Actor, input: z.infer<ty
     load(ids('layout').map((id) => db.doc(paths.layout(input.orgId, id))), (id) => `layout_${id}`),
     // Taps are counted per touch page: show the page's (layout's) name.
     load(ids('tap').map((id) => db.doc(paths.layout(input.orgId, id))), (id) => `tap_${id}`),
-    load([...screens.keys()].map((id) => db.doc(paths.screen(input.orgId, id))), (id) => `screen_${id}`),
+    load([...new Set([...screens.keys(), ...screenUp.keys()])].map((id) => db.doc(paths.screen(input.orgId, id))), (id) => `screen_${id}`),
   ]);
-  const screenSites = new Map(docs.map((d) => [d.screenId, d.siteId]));
+  const screenSites = new Map(inScope.map((d) => [d.screenId, d.siteId]));
+  const up = (c: UptimeCounts | undefined) => (c ? { onSeconds: c.on, onlineSeconds: c.online } : { onSeconds: null, onlineSeconds: null });
 
   const byContent = [...content].map(([key, c]) => {
     const { kind, id } = parsePlayKey(key)!;
@@ -259,10 +270,19 @@ export async function playbackReport(deps: Deps, actor: Actor, input: z.infer<ty
     timezone: org.timezone,
     totals: { ...totals, screens: screens.size, items: content.size },
     byContent: byContent.sort((a, b) => b.plays - a.plays || b.seconds - a.seconds),
-    byScreen: [...screens]
-      .map(([screenId, c]) => ({ screenId, name: names.get(`screen_${screenId}`) ?? '', siteId: screenSites.get(screenId) ?? null, ...c }))
-      .sort((a, b) => b.plays - a.plays),
-    byDay: [...days].map(([date, c]) => ({ date, ...c })).sort((a, b) => a.date.localeCompare(b.date)),
+    uptime: upDocs.length ? { onSeconds: upTotal.on, onlineSeconds: upTotal.online } : null,
+    byScreen: [...new Set([...screens.keys(), ...screenUp.keys()])]
+      .map((screenId) => ({
+        screenId,
+        name: names.get(`screen_${screenId}`) ?? '',
+        siteId: screenSites.get(screenId) ?? null,
+        ...(screens.get(screenId) ?? zero()),
+        ...up(screenUp.get(screenId)),
+      }))
+      .sort((a, b) => b.plays - a.plays || (b.onSeconds ?? 0) - (a.onSeconds ?? 0)),
+    byDay: [...new Set([...days.keys(), ...dayUp.keys()])]
+      .map((date) => ({ date, ...(days.get(date) ?? zero()), ...up(dayUp.get(date)) }))
+      .sort((a, b) => a.date.localeCompare(b.date)),
     byHour,
     rows: rows.sort((a, b) => a.date.localeCompare(b.date) || a.screenId.localeCompare(b.screenId)),
     rowsTruncated: rowCount > PLAY_REPORT_MAX_ROWS,

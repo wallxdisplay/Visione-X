@@ -58,6 +58,20 @@
       "plays": "Plays",
       "seconds": "Seconds on screen"
     },
-    "deletedPage": "Deleted page"
+    "deletedPage": "Deleted page",
+    "rotations": "Rotations",
+    "rotationsHint": "Times content came on screen, online or offline",
+    "playTime": "Play time",
+    "playTimeHint": "Player running: online + offline",
+    "online": "Online",
+    "offline": "Offline",
+    "onlineHint": "Running and connected to WallX Play",
+    "offlineHint": "Running without internet; counted on the box and sent when it reconnects",
+    "noUptime": "—",
+    "noUptimeHint": "Needs player 0.14.0 or newer and screen diagnostics in your plan",
+    "byDayTable": "Play time by day",
+    "date": "Date",
+    "noPlaysTitle": "No content plays in this period",
+    "noPlaysBody": "The players ran (see play time below) but reported no plays. Check that screens have content scheduled."
   }
 }

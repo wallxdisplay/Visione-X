@@ -119,7 +119,11 @@ describe('playback report', () => {
       { kind: 'layout', id: 'gone', name: '', plays: 2, seconds: 600, screens: 1 },
     ]);
     expect(r.byScreen.map((s) => [s.name, s.plays])).toEqual([['Lobby', 12], ['Cafe', 3]]);
-    expect(r.byDay).toEqual([{ date: '2026-09-30', plays: 4, seconds: 40 }, { date: '2026-10-01', plays: 11, seconds: 690 }]);
+    expect(r.byDay).toEqual([
+      { date: '2026-09-30', plays: 4, seconds: 40, onSeconds: null, onlineSeconds: null },
+      { date: '2026-10-01', plays: 11, seconds: 690, onSeconds: null, onlineSeconds: null },
+    ]);
+    expect(r.uptime).toBeNull();
     expect(r.byHour[23]).toBe(4);
     expect(r.byHour[13]).toBe(5);
     expect(r.rows).toHaveLength(4);
@@ -129,6 +133,44 @@ describe('playback report', () => {
     expect(oneScreen.totals.plays).toBe(3);
     const oneSite = await playbackReport(deps, alice, { orgId, from: '2026-09-01', to: '2026-10-01', siteId: pune, screenId: null });
     expect(oneSite.totals.plays).toBe(12);
+  });
+
+  it('adds play time online and offline per day and screen, also for screens without plays', async () => {
+    const ent = (await db.doc(paths.orgEntitlements(orgId)).get()).data()!;
+    await db.doc(paths.orgEntitlements(orgId)).update({
+      features: [...new Set([...(ent.features as string[]), 'screen.diagnostics'])],
+      limits: { ...ent.limits, screens: 10 },
+    });
+    // Lobby: 1 Oct 13:30 IST ran a full hour, 45 min of it online; 30 Sep 23:30 IST ran 20 min offline.
+    await upload(players.lobby!, {
+      batchId: 'lobby-up-01',
+      buckets: [],
+      uptime: [
+        { hour: at('2026-10-01T08:00:00Z'), on: 3600, online: 2700 },
+        { hour: at('2026-09-30T18:00:00Z'), on: 1200, online: 0 },
+      ],
+    });
+    // A third screen that ran but played nothing.
+    const hall = await pairScreen('Hall', pune);
+    await upload(hall, { batchId: 'hall-up-001', buckets: [], uptime: [{ hour: at('2026-10-01T07:00:00Z'), on: 600, online: 600 }] });
+
+    const r = await playbackReport(deps, alice, { orgId, from: '2026-09-30', to: '2026-10-01', siteId: null, screenId: null });
+    expect(r.uptime).toEqual({ onSeconds: 5400, onlineSeconds: 3300 });
+    expect(r.totals).toEqual({ plays: 15, seconds: 730, screens: 2, items: 2 });
+    expect(r.byDay).toEqual([
+      { date: '2026-09-30', plays: 4, seconds: 40, onSeconds: 1200, onlineSeconds: 0 },
+      { date: '2026-10-01', plays: 11, seconds: 690, onSeconds: 4200, onlineSeconds: 3300 },
+    ]);
+    expect(r.byScreen.map((s) => [s.name, s.plays, s.onSeconds, s.onlineSeconds])).toEqual([
+      ['Lobby', 12, 4800, 2700],
+      ['Cafe', 3, null, null],
+      ['Hall', 0, 600, 600],
+    ]);
+    // Uptime-only days count too.
+    const hallOnly = await playbackReport(deps, alice, { orgId, from: '2026-10-01', to: '2026-10-01', siteId: null, screenId: hall.screenId });
+    expect(hallOnly.totals.plays).toBe(0);
+    expect(hallOnly.uptime).toEqual({ onSeconds: 600, onlineSeconds: 600 });
+    expect(hallOnly.byDay).toEqual([{ date: '2026-10-01', plays: 0, seconds: 0, onSeconds: 600, onlineSeconds: 600 }]);
   });
 
   it('limits site-scoped members to their sites and needs the plan feature', async () => {

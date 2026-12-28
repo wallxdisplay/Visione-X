@@ -98,6 +98,11 @@ export function PlaybackReports() {
     if (m) return t('reports.m', { m });
     return t('reports.s', { s: seconds });
   };
+  /** Running time cells: total (online + offline), online, offline; dashes without uptime. */
+  const running = (onSeconds: number | null, onlineSeconds: number | null) =>
+    onSeconds === null
+      ? { total: t('reports.noUptime'), online: t('reports.noUptime'), offline: t('reports.noUptime') }
+      : { total: duration(onSeconds), online: duration(onlineSeconds ?? 0), offline: duration(Math.max(0, onSeconds - (onlineSeconds ?? 0))) };
   const contentName = (kind: PlayKind, name: string) => name || t(kind === 'media' ? 'reports.deletedMedia' : kind === 'tap' ? 'reports.deletedPage' : 'reports.deletedLayout');
 
   function exportCsv() {
@@ -137,6 +142,8 @@ export function PlaybackReports() {
     );
   }
 
+  const total = running(report?.uptime?.onSeconds ?? null, report?.uptime?.onlineSeconds ?? null);
+  const noUptime = report?.uptime ? undefined : t('reports.noUptimeHint');
   const maxDay = Math.max(1, ...(report?.byDay.map((d) => d.plays) ?? []));
   const maxHour = Math.max(1, ...(report?.byHour ?? []));
 
@@ -192,68 +199,109 @@ export function PlaybackReports() {
       {report ? (
         <div className={loading ? 'reports__body reports__body--loading' : 'reports__body'}>
           <div className="reports__totals">
-            <Stat label={t('reports.plays')} value={num.format(report.totals.plays)} />
-            <Stat label={t('reports.timeOnScreen')} value={duration(report.totals.seconds)} />
+            <Stat label={t('reports.rotations')} value={num.format(report.totals.plays)} hint={t('reports.rotationsHint')} />
+            <Stat label={t('reports.playTime')} value={total.total} hint={noUptime ?? t('reports.playTimeHint')} />
+            <Stat label={t('reports.online')} value={total.online} hint={noUptime ?? t('reports.onlineHint')} />
+            <Stat label={t('reports.offline')} value={total.offline} hint={noUptime ?? t('reports.offlineHint')} />
             <Stat label={t('reports.screens')} value={num.format(report.totals.screens)} />
             <Stat label={t('reports.items')} value={num.format(report.totals.items)} />
           </div>
 
-          {report.totals.plays === 0 ? (
+          {report.totals.plays === 0 && !report.uptime ? (
             <div className="wxp-card">
               <EmptyState icon={<FileClock size={24} aria-hidden />} title={t('reports.emptyTitle')} description={t('reports.emptyBody')} />
             </div>
           ) : (
             <>
-              <Card title={t('reports.byContent')}>
+              {report.totals.plays === 0 ? (
+                <div className="wxp-card">
+                  <EmptyState icon={<FileClock size={24} aria-hidden />} title={t('reports.noPlaysTitle')} description={t('reports.noPlaysBody')} />
+                </div>
+              ) : (
+                <>
+                <Card title={t('reports.byContent')}>
+                  <div className="wxp-table-wrap">
+                    <table className="wxp-table">
+                      <thead>
+                        <tr>
+                          <th>{t('reports.content')}</th>
+                          <th>{t('reports.type')}</th>
+                          <th className="reports__num">{t('reports.rotations')}</th>
+                          <th className="reports__num">{t('reports.timeOnScreen')}</th>
+                          <th className="reports__num">{t('reports.screens')}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {report.byContent.map((c) => (
+                          <tr key={`${c.kind}_${c.id}`}>
+                            <td className={c.name ? undefined : 'wxp-muted'}>{contentName(c.kind, c.name)}</td>
+                            <td>{t(`reports.kinds.${c.kind}`)}</td>
+                            <td className="reports__num">{num.format(c.plays)}</td>
+                            <td className="reports__num">{duration(c.seconds)}</td>
+                            <td className="reports__num">{num.format(c.screens)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </Card>
+
+                <div className="reports__charts">
+                  <Card title={t('reports.byDay')}>
+                    <ul className="reports__bars" aria-label={t('reports.byDay')}>
+                      {report.byDay.map((d) => (
+                        <li key={d.date}>
+                          <span className="reports__bar-label">{new Intl.DateTimeFormat(currentLocale(), { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(Date.parse(`${d.date}T12:00:00Z`))}</span>
+                          <span className="reports__bar" style={{ width: `${(d.plays / maxDay) * 100}%` }} aria-hidden />
+                          <span className="reports__bar-value">{num.format(d.plays)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </Card>
+                  <Card title={t('reports.byHour')}>
+                    <div className="reports__hours" role="img" aria-label={t('reports.byHourAria')}>
+                      {report.byHour.map((plays, h) => (
+                        <div key={h} className="reports__hour" title={t('reports.hourTip', { h: String(h).padStart(2, '0'), plays: num.format(plays) })}>
+                          <span style={{ height: `${(plays / maxHour) * 100}%` }} />
+                          {h % 6 === 0 ? <small>{String(h).padStart(2, '0')}</small> : null}
+                        </div>
+                      ))}
+                    </div>
+                  </Card>
+                </div>
+
+                </>
+              )}
+
+              <Card title={t('reports.byDayTable')}>
                 <div className="wxp-table-wrap">
                   <table className="wxp-table">
                     <thead>
                       <tr>
-                        <th>{t('reports.content')}</th>
-                        <th>{t('reports.type')}</th>
-                        <th className="reports__num">{t('reports.plays')}</th>
-                        <th className="reports__num">{t('reports.timeOnScreen')}</th>
-                        <th className="reports__num">{t('reports.screens')}</th>
+                        <th>{t('reports.date')}</th>
+                        <th className="reports__num">{t('reports.rotations')}</th>
+                        <th className="reports__num">{t('reports.playTime')}</th>
+                        <th className="reports__num">{t('reports.online')}</th>
+                        <th className="reports__num">{t('reports.offline')}</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {report.byContent.map((c) => (
-                        <tr key={`${c.kind}_${c.id}`}>
-                          <td className={c.name ? undefined : 'wxp-muted'}>{contentName(c.kind, c.name)}</td>
-                          <td>{t(`reports.kinds.${c.kind}`)}</td>
-                          <td className="reports__num">{num.format(c.plays)}</td>
-                          <td className="reports__num">{duration(c.seconds)}</td>
-                          <td className="reports__num">{num.format(c.screens)}</td>
-                        </tr>
-                      ))}
+                      {report.byDay.map((d) => {
+                        const r = running(d.onSeconds, d.onlineSeconds);
+                        return (
+                          <tr key={d.date}>
+                            <td>{new Intl.DateTimeFormat(currentLocale(), { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(Date.parse(`${d.date}T12:00:00Z`))}</td>
+                            <td className="reports__num">{num.format(d.plays)}</td>
+                            <td className="reports__num">{r.total}</td>
+                            <td className="reports__num">{r.online}</td>
+                            <td className="reports__num">{r.offline}</td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
               </Card>
-
-              <div className="reports__charts">
-                <Card title={t('reports.byDay')}>
-                  <ul className="reports__bars" aria-label={t('reports.byDay')}>
-                    {report.byDay.map((d) => (
-                      <li key={d.date}>
-                        <span className="reports__bar-label">{new Intl.DateTimeFormat(currentLocale(), { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(Date.parse(`${d.date}T12:00:00Z`))}</span>
-                        <span className="reports__bar" style={{ width: `${(d.plays / maxDay) * 100}%` }} aria-hidden />
-                        <span className="reports__bar-value">{num.format(d.plays)}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </Card>
-                <Card title={t('reports.byHour')}>
-                  <div className="reports__hours" role="img" aria-label={t('reports.byHourAria')}>
-                    {report.byHour.map((plays, h) => (
-                      <div key={h} className="reports__hour" title={t('reports.hourTip', { h: String(h).padStart(2, '0'), plays: num.format(plays) })}>
-                        <span style={{ height: `${(plays / maxHour) * 100}%` }} />
-                        {h % 6 === 0 ? <small>{String(h).padStart(2, '0')}</small> : null}
-                      </div>
-                    ))}
-                  </div>
-                </Card>
-              </div>
 
               <Card title={t('reports.byScreen')}>
                 <div className="wxp-table-wrap">
@@ -262,19 +310,26 @@ export function PlaybackReports() {
                       <tr>
                         <th>{t('reports.screen')}</th>
                         <th>{t('reports.site')}</th>
-                        <th className="reports__num">{t('reports.plays')}</th>
-                        <th className="reports__num">{t('reports.timeOnScreen')}</th>
+                        <th className="reports__num">{t('reports.rotations')}</th>
+                        <th className="reports__num">{t('reports.playTime')}</th>
+                        <th className="reports__num">{t('reports.online')}</th>
+                        <th className="reports__num">{t('reports.offline')}</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {report.byScreen.map((s) => (
-                        <tr key={s.screenId}>
-                          <td className={s.name ? undefined : 'wxp-muted'}>{s.name || t('reports.removedScreen')}</td>
-                          <td>{(s.siteId && siteName.get(s.siteId)) || '—'}</td>
-                          <td className="reports__num">{num.format(s.plays)}</td>
-                          <td className="reports__num">{duration(s.seconds)}</td>
-                        </tr>
-                      ))}
+                      {report.byScreen.map((s) => {
+                        const r = running(s.onSeconds, s.onlineSeconds);
+                        return (
+                          <tr key={s.screenId}>
+                            <td className={s.name ? undefined : 'wxp-muted'}>{s.name || t('reports.removedScreen')}</td>
+                            <td>{(s.siteId && siteName.get(s.siteId)) || '—'}</td>
+                            <td className="reports__num">{num.format(s.plays)}</td>
+                            <td className="reports__num">{r.total}</td>
+                            <td className="reports__num">{r.online}</td>
+                            <td className="reports__num">{r.offline}</td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
@@ -289,11 +344,12 @@ export function PlaybackReports() {
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <div className="wxp-card reports__stat">
       <span className="wxp-muted">{label}</span>
       <strong>{value}</strong>
+      {hint ? <small className="wxp-muted reports__stat-hint">{hint}</small> : null}
     </div>
   );
 }
