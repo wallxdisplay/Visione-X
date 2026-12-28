@@ -335,6 +335,24 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Custom resolution: width × height side by side. */
+.custom-size {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-3);
+}
+.custom-size-panel {
+  display: grid;
+  gap: var(--space-3);
+}
+.custom-size__times {
+  /* Lines up with the inputs, below the labels. */
+  margin-top: 34px;
+  color: var(--color-ink-muted);
+  font-weight: 600;
+}
+
 /* ---------- media ---------- */
 .library--dragging {
   outline: 2px dashed var(--color-primary);

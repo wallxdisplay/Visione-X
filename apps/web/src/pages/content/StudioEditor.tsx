@@ -16,6 +16,7 @@ import { fieldErrors } from '../../lib/format';
 import { useDoc } from '../../lib/hooks';
 import { useOrg } from '../../org/OrgProvider';
 import { LayoutView, RenderLibraryProvider } from '@wallx-play/render';
+import { CUSTOM_SIZE, CustomSizeFields, parseSize, withCanvasSize, type SizeText } from './CustomSize';
 
 const SNAP = 0.005;
 const MIN = 0.02;
@@ -81,6 +82,8 @@ export function StudioEditor() {
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ tone: 'success' | 'danger'; text: string } | null>(null);
+  /** "Change resolution → Custom size": the width × height being typed (null = closed). */
+  const [customSize, setCustomSize] = useState<SizeText | null>(null);
   const [preview, setPreview] = useState(false);
   /** Zone that should open the media picker right after being added. */
   const [pickFor, setPickFor] = useState<string | null>(null);
@@ -464,6 +467,11 @@ export function StudioEditor() {
                       className="wxp-input"
                       value=""
                       onChange={(e) => {
+                        if (e.target.value === CUSTOM_SIZE) {
+                          setCustomSize({ width: String(draft.canvas.width), height: String(draft.canvas.height) });
+                          return;
+                        }
+                        setCustomSize(null);
                         const p = RESOLUTION_PRESETS.find((x) => x.id === e.target.value);
                         if (!p) return;
                         commit((d) => {
@@ -481,8 +489,32 @@ export function StudioEditor() {
                           {t(`studio.presets.${p.id}`, { w: p.width, h: p.height })}
                         </option>
                       ))}
+                      <option value={CUSTOM_SIZE}>{t('studio.presets.custom')}</option>
                     </select>
                   </label>
+                  {customSize ? (
+                    <div className="custom-size-panel">
+                      <CustomSizeFields value={customSize} onChange={setCustomSize} />
+                      <div className="wxp-form__actions">
+                        <Button size="sm" onClick={() => setCustomSize(null)}>
+                          {t('common.cancel')}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="primary"
+                          disabled={!parseSize(customSize)}
+                          onClick={() => {
+                            const size = parseSize(customSize);
+                            if (!size) return;
+                            commit((d) => withCanvasSize(d, size));
+                            setCustomSize(null);
+                          }}
+                        >
+                          {t('studio.applySize')}
+                        </Button>
+                      </div>
+                    </div>
+                  ) : null}
                 </>
               ) : null}
               <p className="wxp-muted">{t('studio.selectHint')}</p>

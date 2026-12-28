@@ -1,5 +1,5 @@
 import { Alert, Button, Dialog, EmptyState, PageHeader, SelectField, StatusChip, TextField } from '@wallx-play/ui';
-import { RESOLUTION_PRESETS } from '@wallx-play/layout-spec';
+import { CANVAS_MAX_SIDE, CANVAS_MIN_SIDE, RESOLUTION_PRESETS } from '@wallx-play/layout-spec';
 import {
   ClaimDeviceInput,
   DEFAULT_SCREEN_RESOLUTION,
@@ -23,6 +23,7 @@ import { useLayouts, usePlaylists, useScreenGroups, useScreens, useSites } from 
 import { call, errorMessage } from '../../lib/api';
 import { fieldErrors, formatDateTime } from '../../lib/format';
 import { useOrg } from '../../org/OrgProvider';
+import { CUSTOM_SIZE, CustomSizeFields, parseSize, presetFor, useResolutionOptions, type SizeText } from './CustomSize';
 
 type Tone = 'success' | 'danger' | 'warning' | 'neutral';
 
@@ -39,6 +40,8 @@ interface ScreenForm {
   orientation: 'landscape' | 'portrait';
   rotation: ScreenRotation;
   preset: string;
+  /** Width × height typed for a custom size (preset CUSTOM_SIZE). */
+  custom: SizeText;
   defaultPlaylistId: string;
   /** Touch screen: home page layout ('' = off). */
   touchHome: string;
@@ -46,9 +49,17 @@ interface ScreenForm {
   touchAttract: boolean;
 }
 
+/** The screen's size in pixels; a custom size is taken as typed. Null when it is not valid. */
 function resolutionFor(form: ScreenForm) {
+  if (form.preset === CUSTOM_SIZE) return parseSize(form.custom);
   const p = RESOLUTION_PRESETS.find((x) => x.id === form.preset) ?? RESOLUTION_PRESETS[0]!;
   return form.orientation === 'portrait' ? { width: p.height, height: p.width } : { width: p.width, height: p.height };
+}
+
+/** A custom size decides the orientation itself (a square keeps the one chosen). */
+function orientationFor(form: ScreenForm, size: { width: number; height: number } | null): ScreenForm['orientation'] {
+  if (form.preset !== CUSTOM_SIZE || !size || size.width === size.height) return form.orientation;
+  return size.width > size.height ? 'landscape' : 'portrait';
 }
 
 export function Screens() {
@@ -272,11 +283,11 @@ function ScreenDialog({ code, screen, onClose }: { code?: string; screen?: Scree
     groupIds: screen?.groupIds ?? [],
     orientation: screen?.orientation ?? 'landscape',
     rotation: screen?.rotation ?? 0,
-    preset:
-      RESOLUTION_PRESETS.find(
-        (p) =>
-          Math.max(p.width, p.height) === Math.max(screen?.resolution.width ?? DEFAULT_SCREEN_RESOLUTION.width, screen?.resolution.height ?? 0),
-      )?.id ?? 'fhd',
+    preset: presetFor(screen?.resolution ?? DEFAULT_SCREEN_RESOLUTION),
+    custom: {
+      width: String(screen?.resolution.width ?? DEFAULT_SCREEN_RESOLUTION.width),
+      height: String(screen?.resolution.height ?? DEFAULT_SCREEN_RESOLUTION.height),
+    },
     defaultPlaylistId: screen?.defaultPlaylistId ?? '',
     touchHome: screen?.touch?.homeLayoutId ?? '',
     touchIdle: String(screen?.touch?.idleSec ?? 60),
@@ -287,16 +298,22 @@ function ScreenDialog({ code, screen, onClose }: { code?: string; screen?: Scree
   const [busy, setBusy] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState(false);
   const set = <K extends keyof ScreenForm>(k: K, v: ScreenForm[K]) => setForm((f) => ({ ...f, [k]: v }));
+  const resolutionOptions = useResolutionOptions();
 
   async function save() {
+    const resolution = resolutionFor(form);
+    if (!resolution) {
+      setError(t('studio.sideRange', { min: CANVAS_MIN_SIDE, max: CANVAS_MAX_SIDE }));
+      return;
+    }
     const base = {
       orgId,
       name: form.name,
       siteId: form.siteId || null,
       groupIds: form.groupIds,
-      orientation: form.orientation,
+      orientation: orientationFor(form, resolution),
       rotation: form.rotation,
-      resolution: resolutionFor(form),
+      resolution,
     };
     setBusy(true);
     setError(null);
@@ -399,11 +416,17 @@ function ScreenDialog({ code, screen, onClose }: { code?: string; screen?: Scree
         <SelectField
           label={t('studio.resolution')}
           disabled={!editable}
-          options={RESOLUTION_PRESETS.map((p) => ({ value: p.id, label: t(`studio.presets.${p.id}`, { w: p.width, h: p.height }) }))}
+          options={resolutionOptions}
           value={form.preset}
           onChange={(e) => set('preset', e.target.value)}
         />
       </div>
+      {form.preset === CUSTOM_SIZE ? (
+        <>
+          <CustomSizeFields value={form.custom} disabled={!editable} onChange={(custom) => set('custom', custom)} />
+          <p className="wxp-muted">{t('screens.customSizeHint')}</p>
+        </>
+      ) : null}
       <SelectField
         label={t('screens.rotation')}
         hint={t('screens.rotationHint')}

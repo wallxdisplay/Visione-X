@@ -1,5 +1,5 @@
 import { Alert, Button, Dialog, EmptyState, PageHeader, SelectField, TextField } from '@wallx-play/ui';
-import { BUILT_IN_TEMPLATES, RESOLUTION_PRESETS, layoutFromTemplate, type LayoutBody } from '@wallx-play/layout-spec';
+import { BUILT_IN_TEMPLATES, CANVAS_MAX_SIDE, CANVAS_MIN_SIDE, RESOLUTION_PRESETS, layoutFromTemplate, type LayoutBody } from '@wallx-play/layout-spec';
 import type { LayoutDoc } from '@wallx-play/shared';
 import { Copy, LayoutTemplate, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
@@ -10,6 +10,7 @@ import { call, errorMessage } from '../../lib/api';
 import { formatDateTime } from '../../lib/format';
 import { useOrg } from '../../org/OrgProvider';
 import { LayoutView, RenderLibraryProvider } from '@wallx-play/render';
+import { CUSTOM_SIZE, CustomSizeFields, parseSize, useResolutionOptions, withCanvasSize, type SizeText } from './CustomSize';
 
 export function StudioList() {
   const { t } = useTranslation();
@@ -150,16 +151,24 @@ function NewLayoutDialog({ onClose, onCreate }: { onClose: () => void; onCreate:
   const [name, setName] = useState('');
   const [templateId, setTemplateId] = useState('l-bar');
   const [preset, setPreset] = useState('fhd');
+  const [custom, setCustom] = useState<SizeText>({ width: '', height: '' });
+  const resolutionOptions = useResolutionOptions();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const template = BUILT_IN_TEMPLATES.find((x) => x.id === templateId)!;
 
   async function create() {
-    const size = RESOLUTION_PRESETS.find((p) => p.id === preset)!;
+    const size = preset === CUSTOM_SIZE ? parseSize(custom) : RESOLUTION_PRESETS.find((p) => p.id === preset)!;
+    if (!size) {
+      setError(t('studio.sideRange', { min: CANVAS_MIN_SIDE, max: CANVAS_MAX_SIDE }));
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
-      await onCreate(layoutFromTemplate(template, name.trim() || t(`templates.${template.key}`), size));
+      const layoutName = name.trim() || t(`templates.${template.key}`);
+      // A custom size is the LED panel's own size: keep it as typed, whatever the template.
+      await onCreate(preset === CUSTOM_SIZE ? withCanvasSize(layoutFromTemplate(template, layoutName, size), size) : layoutFromTemplate(template, layoutName, size));
     } catch (err) {
       setError(errorMessage(err));
       setBusy(false);
@@ -199,11 +208,12 @@ function NewLayoutDialog({ onClose, onCreate }: { onClose: () => void; onCreate:
       </fieldset>
       <SelectField
         label={t('studio.resolution')}
-        hint={t('studio.resolutionHint')}
-        options={RESOLUTION_PRESETS.map((p) => ({ value: p.id, label: t(`studio.presets.${p.id}`, { w: p.width, h: p.height }) }))}
+        hint={t(preset === CUSTOM_SIZE ? 'screens.customSizeHint' : 'studio.resolutionHint')}
+        options={resolutionOptions}
         value={preset}
         onChange={(e) => setPreset(e.target.value)}
       />
+      {preset === CUSTOM_SIZE ? <CustomSizeFields value={custom} onChange={setCustom} /> : null}
     </Dialog>
   );
 }

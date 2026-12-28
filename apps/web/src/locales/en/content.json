@@ -105,7 +105,8 @@
     "presets": {
       "fhd": "Full HD {{w}}×{{h}}",
       "uhd": "4K UHD {{w}}×{{h}}",
-      "hd": "HD {{w}}×{{h}}"
+      "hd": "HD {{w}}×{{h}}",
+      "custom": "Custom size (LED panel)"
     },
     "preview": "Preview",
     "previewHint": "Preview at {{w}}×{{h}} · Press Esc to close",
@@ -231,7 +232,11 @@
       "missing": "Open a deleted layout",
       "back": "Go back",
       "home": "Go to the home page"
-    }
+    },
+    "width": "Width (px)",
+    "height": "Height (px)",
+    "sideRange": "Width and height must be whole numbers from {{min}} to {{max}} pixels.",
+    "applySize": "Apply size"
   },
   "playlists": {
     "description": "Sequences of media, layouts and widgets that play in a loop.",
@@ -443,6 +448,7 @@
   "screens": {
     "rotation": "Rotate output",
     "rotationHint": "For a portrait LED wall driven by a landscape HDMI output, choose 90° or 270° (whichever matches how the wall is mounted). The player turns everything it shows.",
+    "customSizeHint": "Type the LED panel’s own size in pixels, as set in its controller (for example 240 × 240). Orientation follows the size.",
     "rotations": {
       "r0": "No rotation",
       "r90": "90° clockwise",

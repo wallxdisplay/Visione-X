@@ -7,7 +7,7 @@ import { MqttBridgeStatus } from './mqtt';
 import { PlayerUpdateStatus, type PlayerUpdate } from './players';
 import { z } from 'zod';
 import type { FeatureKey } from './features';
-import { RESOLUTION_PRESETS } from '@wallx-play/layout-spec';
+import { CanvasSide, RESOLUTION_PRESETS } from '@wallx-play/layout-spec';
 import type { UsageCounters } from './costs';
 
 export const DEVICE_STATUSES = ['unpaired', 'pending_authorization', 'authorized', 'revoked'] as const;
@@ -151,7 +151,7 @@ const ScreenFields = {
   siteId: id.nullable(),
   groupIds: z.array(id).max(20),
   orientation: z.enum(['landscape', 'portrait']),
-  resolution: z.object({ width: z.number().int().min(320).max(7680), height: z.number().int().min(320).max(7680) }),
+  resolution: z.object({ width: CanvasSide, height: CanvasSide }),
   rotation: z.union([z.literal(0), z.literal(90), z.literal(180), z.literal(270)]).default(0),
 };
 

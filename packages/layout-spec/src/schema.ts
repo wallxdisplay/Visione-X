@@ -15,9 +15,17 @@ const Color = z.string().regex(/^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/, 'Use a hex 
 export const Orientation = z.enum(['landscape', 'portrait']);
 export type Orientation = z.infer<typeof Orientation>;
 
+/**
+ * Canvas and screen sides in pixels. Small LED panels drive 16-pixel-high modules, so the minimum
+ * is low; the maximum is 8K.
+ */
+export const CANVAS_MIN_SIDE = 16;
+export const CANVAS_MAX_SIDE = 7680;
+export const CanvasSide = z.number().int().min(CANVAS_MIN_SIDE).max(CANVAS_MAX_SIDE);
+
 export const Canvas = z.object({
-  width: z.number().int().min(320).max(7680),
-  height: z.number().int().min(320).max(7680),
+  width: CanvasSide,
+  height: CanvasSide,
   orientation: Orientation,
   background: Color.default('#000000'),
 });
