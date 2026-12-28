@@ -81,6 +81,11 @@ export interface SubscriptionDoc {
   pendingCharges?: PendingCharge[];
   /** App store: reductions that apply when the paid period ends. */
   scheduledChange?: ScheduledAppChange | null;
+  /**
+   * WallX's own organizations (company account, demos, staff testing): every built feature, no
+   * limits, always active, never billed. Set only by platform staff (setInternalAccount).
+   */
+  internal?: boolean;
   /** When the status or a reminder next changes (the monitor picks it up then). */
   nextTransitionAt: number | null;
   /** Reminder keys already sent, e.g. "trial:<ms>", "due:<ms>". */
@@ -99,6 +104,8 @@ export interface OrgBillingSummary {
   currentPeriodEnd: number | null;
   /** A reseller pays for the organization (wholesale): billing questions go to the reseller. */
   resellerBilled?: boolean;
+  /** WallX's own organization: nothing to pay, every feature (SubscriptionDoc.internal). */
+  internal?: boolean;
 }
 
 /** orgs/{orgId}/payments/{id} — a payment recorded by billing staff. */
@@ -182,9 +189,11 @@ export type BillingReminder = { kind: 'trial_ending' | 'due_soon'; key: string }
 
 /** Status now, the next instant anything changes, and a reminder that is due (if any). */
 export function billingState(
-  sub: Pick<SubscriptionDoc, 'trialEndsAt' | 'currentPeriodEnd' | 'cancelAtPeriodEnd' | 'reminders'>,
+  sub: Pick<SubscriptionDoc, 'trialEndsAt' | 'currentPeriodEnd' | 'cancelAtPeriodEnd' | 'reminders' | 'internal'>,
   now: number,
 ): { status: BillingStatus; nextTransitionAt: number | null; reminder: BillingReminder | null } {
+  // Internal accounts are always active: no dates, no reminders, nothing for the monitor.
+  if (sub.internal) return { status: 'active', nextTransitionAt: null, reminder: null };
   const paidEnd = sub.currentPeriodEnd;
   const graceEnd = paidEnd !== null ? paidEnd + BILLING_GRACE_DAYS * DAY_MS : null;
   const trialEnd = sub.trialEndsAt;
@@ -271,6 +280,9 @@ export const AdjustBillingDatesInput = z
 
 export const SetCancellationInput = z.object({ orgId: id, cancelAtPeriodEnd: z.boolean(), reason });
 
+/** Staff: mark an organization as WallX's own (internal account) or back to a customer. */
+export const SetInternalAccountInput = z.object({ orgId: id, internal: z.boolean(), reason });
+
 export const RequestBillingChangeInput = z.object({
   orgId: id,
   kind: z.enum(BILLING_REQUEST_KINDS),
@@ -346,6 +358,7 @@ export function normalizeSubscription(raw: Partial<SubscriptionDoc> & { planId: 
     adjustmentMinor: raw.adjustmentMinor ?? 0,
     pendingCharges: raw.pendingCharges ?? [],
     scheduledChange: raw.scheduledChange ?? null,
+    ...(raw.internal ? { internal: true } : {}),
     nextTransitionAt: raw.nextTransitionAt ?? null,
     reminders: raw.reminders ?? [],
     lastPaymentAt: raw.lastPaymentAt ?? null,

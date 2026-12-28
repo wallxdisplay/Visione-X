@@ -36,6 +36,7 @@ import {
   type RequestBillingChangeInput,
   type ResolveBillingRequestInput,
   type SetCancellationInput,
+  type SetInternalAccountInput,
   type SubscriptionDoc,
   type UpdateSubscriptionInput,
   type VoidPaymentInput,
@@ -68,6 +69,7 @@ export const summaryOf = (sub: SubscriptionDoc): OrgBillingSummary => ({
   trialEndsAt: sub.trialEndsAt,
   currentPeriodEnd: sub.currentPeriodEnd,
   resellerBilled: !!sub.billedTo,
+  ...(sub.internal ? { internal: true } : {}),
 });
 
 /**
@@ -422,6 +424,32 @@ export async function setCancellation({ db, now }: Deps, actor: Actor, input: z.
     auditBilling(audit, actor, input.orgId, input.cancelAtPeriodEnd ? 'billing.cancel.scheduled' : 'billing.cancel.undone', input.reason, { status: next.status }, at);
     return next;
   });
+}
+
+/**
+ * Internal account on or off: WallX's own organization gets every built feature with no limits
+ * and never lapses. Turning it off returns to the dates and plan on the subscription.
+ */
+export async function setInternalAccount(deps: Deps, actor: Actor, input: z.infer<typeof SetInternalAccountInput>): Promise<SubscriptionDoc> {
+  const { db, now } = deps;
+  // Superadmins only: it gives an organization everything for free.
+  requirePlatform(actor, 'org.limits.edit');
+  const at = now();
+  return afterSeats(deps, input.orgId, auditedTransaction(db, [input.orgId], async (tx, audit) => {
+    await getOrg(tx, db, input.orgId);
+    const sub = await readSubscription(tx, db, input.orgId);
+    if (!!sub.internal === input.internal) return sub;
+    const draft: SubscriptionDoc = { ...sub, updatedAt: at, updatedBy: actor.uid };
+    if (input.internal) draft.internal = true;
+    else delete draft.internal;
+    const status = billingState(draft, at).status;
+    const entitlements = await entitlementsForSub(tx, db, input.orgId, { ...draft, status }, at);
+    const next = writeSubscription(tx, db, input.orgId, draft, at);
+    tx.set(db.doc(paths.orgEntitlements(input.orgId)), entitlements);
+    notifyStatusChange(tx, db, input.orgId, sub.status, next.status, at);
+    auditBilling(audit, actor, input.orgId, input.internal ? 'billing.internal.on' : 'billing.internal.off', input.reason, { status: { from: sub.status, to: next.status } }, at);
+    return next;
+  }));
 }
 
 /** Customer: ask WallX billing for a change (more screens, other plan, renewal, cancellation). */

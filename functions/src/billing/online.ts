@@ -169,6 +169,7 @@ export async function createPaymentOrder(deps: Deps, actor: Actor, input: z.infe
     if (!settings?.enabled || !config().keyId || !config().keySecret) throw new HttpsError('failed-precondition', 'Online payment is not available yet. Pay by bank transfer or UPI as before.');
     const sub = await readSubscription(tx, db, input.orgId);
     if (sub.billedTo) throw new HttpsError('failed-precondition', 'Your reseller bills you. Pay them as agreed.');
+    if (sub.internal) throw new HttpsError('failed-precondition', 'This is an internal WallX account: there is nothing to pay.');
     return quote(tx, db, org, sub, settings, input.kind, input.periods, at);
   });
   const { chargeAts, ...result } = q;

@@ -95,7 +95,7 @@ export function Billing() {
         title={t('nav.billing')}
         description={s.billedTo ? t('billing.descriptionReseller') : t('billing.description')}
         actions={
-          can('billing.manage') && !s?.billedTo ? (
+          can('billing.manage') && !s?.billedTo && !s?.internal ? (
             <div className="wxp-toolbar" style={{ margin: 0 }}>
               {platform.data?.payments?.enabled ? (
                 <Button variant="primary" onClick={() => setPaying(true)}>
@@ -113,6 +113,7 @@ export function Billing() {
       {paidText ? <Alert tone="success">{paidText}</Alert> : null}
       {payError ? <Alert tone="danger">{payError}</Alert> : null}
       {reseller ? <Alert tone="info">{t('billing.viaReseller', { name: reseller })}</Alert> : null}
+      {s.internal ? <Alert tone="info">{t('billing.internal')}</Alert> : null}
 
       <div className="billing-summary wxp-card">
         <div className="billing-summary__head">
@@ -156,7 +157,7 @@ export function Billing() {
             </>
           ) : null}
         </dl>
-        <p className="wxp-muted billing-summary__note">{t(`billing.statusHelp.${s.status}`)}</p>
+        {s.internal ? null : <p className="wxp-muted billing-summary__note">{t(`billing.statusHelp.${s.status}`)}</p>}
       </div>
 
       {lines ? (

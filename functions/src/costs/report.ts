@@ -155,7 +155,8 @@ export async function saveCostRates({ db, now }: Deps, actor: Actor, input: z.in
 /** Monthly price before GST of a subscription, and how it splits over apps. */
 function monthlyRevenue(sub: SubscriptionDoc, plan: Plan | undefined, catalog: AppDoc[], dealerBps: number): { total: number; byApp: Record<string, number> } {
   const trialing = sub.status === 'trialing' && sub.currentPeriodEnd === null;
-  if (trialing || sub.amountPerPeriodMinor === null) return { total: 0, byApp: {} };
+  // Internal accounts (WallX's own organizations) bring no revenue; their costs still count.
+  if (trialing || sub.internal || sub.amountPerPeriodMinor === null) return { total: 0, byApp: {} };
   const total = Math.round((sub.amountPerPeriodMinor / intervalMonths(sub.interval)) * (1 - dealerBps / 10_000));
   if (sub.pricing !== 'apps' || !plan) return { total, byApp: { plan: total } };
   // Split the period price over the bill lines in proportion (discounts apply to all of them).

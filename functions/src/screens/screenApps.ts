@@ -40,7 +40,8 @@ export async function syncScreenApps({ db }: Deps, orgId: string): Promise<strin
     const catalog = appsSnap.docs.map((d) => d.data() as AppDoc);
     const screens = screensSnap.docs.map((d) => d.data() as ScreenDoc);
     const plan = planScreenApps({
-      appPricing: sub.pricing === 'apps' && catalog.some((a) => a.base),
+      // Internal accounts have every feature on every screen.
+      appPricing: sub.pricing === 'apps' && !sub.internal && catalog.some((a) => a.base),
       trialing: sub.status === 'trialing',
       catalog,
       lines: sub.apps ?? [],

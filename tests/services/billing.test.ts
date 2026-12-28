@@ -197,3 +197,43 @@ describe('plans, release status and overrides', () => {
     expect(e.limits.users).toBe(10);
   });
 });
+
+describe('internal account', () => {
+  it('superadmins make an org internal: always active, every built feature, no limits; and back', async () => {
+    // A lapsed trial, and a catalog with a GA, a beta and a planned feature beyond the plan.
+    advance(15 * DAY);
+    await runMonitor(deps);
+    expect((await org()).billing).toMatchObject({ status: 'restricted', restricted: true });
+    await db.doc(paths.featureCatalog()).set({ features: { 'api.keys': 'ga', 'screen.multiSync': 'beta' } }, { merge: true });
+
+    const reason = 'WallX company account';
+    await expectCode(billing.setInternalAccount(deps, billingStaff, { orgId, internal: true, reason }), 'permission-denied');
+    await expectCode(billing.setInternalAccount(deps, alice, { orgId, internal: true, reason }), 'permission-denied');
+
+    const on = await billing.setInternalAccount(deps, superadmin, { orgId, internal: true, reason });
+    expect(on).toMatchObject({ internal: true, status: 'active', nextTransitionAt: null });
+    expect((await org()).billing).toMatchObject({ status: 'active', restricted: false, internal: true });
+    const e = await ent();
+    expect(e.features).toEqual(expect.arrayContaining(['api.keys', 'screen.multiSync', 'media.basic']));
+    expect(e.features).not.toContain('reseller.portal'); // planned: not built yet
+    expect(Object.values(e.limits).every((v) => v === null)).toBe(true);
+    await layout(); // editing works again
+
+    // Nothing lapses, and a plan change keeps everything.
+    advance(400 * DAY);
+    await runMonitor(deps);
+    expect(await sub()).toMatchObject({ status: 'active', internal: true });
+    await billing.updateSubscription(deps, billingStaff, { orgId, planId: 'starter', interval: 'monthly', quantity: 2, customPriceMinor: null, discountBps: 0, reason: 'Plan on record' });
+    expect((await ent()).features).toContain('api.keys');
+    const audit = (await db.collection(paths.auditLogs()).where('chainId', '==', orgId).where('action', '==', 'billing.internal.on').get()).docs.map((d) => d.data() as AuditDoc);
+    expect(audit[0]).toMatchObject({ actorId: superadmin.uid, reason });
+
+    // Back to a customer: the plan and dates apply again (long lapsed here).
+    const off = await billing.setInternalAccount(deps, superadmin, { orgId, internal: false, reason: 'Back to normal billing' });
+    expect(off.internal).toBeUndefined();
+    expect(off.status).toBe('restricted');
+    expect((await org()).billing).toMatchObject({ restricted: true });
+    expect((await org()).billing?.internal).toBeUndefined();
+    expect((await ent()).features).not.toContain('api.keys');
+  });
+});

@@ -36,6 +36,7 @@ export async function changeApps(deps: Deps, actor: Actor, input: z.infer<typeof
   const work = auditedTransaction(db, [input.orgId], async (tx, audit) => {
     await requireOrgPermission(tx, db, actor, input.orgId, 'billing.manage');
     const sub = await readSubscription(tx, db, input.orgId);
+    if (sub.internal) throw new HttpsError('failed-precondition', 'This internal WallX account already has every app on every screen.');
     if (sub.billedTo) {
       const account = (await tx.get(db.doc(paths.account(sub.billedTo)))).data() as { name?: string } | undefined;
       throw new HttpsError('failed-precondition', `Your apps are provided by ${account?.name ?? 'your reseller'}. Contact them for changes.`);

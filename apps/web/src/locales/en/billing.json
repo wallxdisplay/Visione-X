@@ -83,7 +83,8 @@
     "yourReseller": "your reseller",
     "viaReseller": "Your plan and screens are provided by {{name}}. Contact them for changes, invoices and payments.",
     "priceViaReseller": "Agreed with {{name}}",
-    "descriptionReseller": "Your plan and screens."
+    "descriptionReseller": "Your plan and screens.",
+    "internal": "This is an internal WallX account: every feature is included with no limits, and there is nothing to pay."
   },
   "billingBanner": {
     "trialEnding": "Your free trial ends on {{date}}. Choose a plan to keep editing and publishing.",
@@ -168,7 +169,13 @@
     "periodPreview": "Paid period: {{from}} – {{to}}",
     "note": "Internal note",
     "datesHelp": "Change the trial end or the paid-through date (goodwill extension, correction after a voided payment). Clear a date to remove it.",
-    "clearHint": "Empty = none"
+    "clearHint": "Empty = none",
+    "internal": "Internal account",
+    "internalOn": "Make internal account",
+    "internalOff": "Make customer account",
+    "internalOnBody": "For WallX's own organizations (company account, demos, staff testing). The organization gets every released and beta feature with no limits, is always active and is never billed. Billing dates and payments are ignored while this is on.",
+    "internalOffBody": "The organization goes back to its plan and billing dates. If the paid period or trial is over, editing and publishing pause until it is renewed.",
+    "internalOnHelp": "Internal account: every released and beta feature, no limits, always active, never billed. The plan, dates and payments below are ignored."
   },
   "adminFeatures": {
     "description": "Plans, prices and limits, and which features are released. Changes apply to every organization on the plan.",

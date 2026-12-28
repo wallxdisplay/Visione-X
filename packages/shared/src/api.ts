@@ -175,6 +175,7 @@ export const CALLABLES = {
   voidPayment: 'voidPayment',
   adjustBillingDates: 'adjustBillingDates',
   setCancellation: 'setCancellation',
+  setInternalAccount: 'setInternalAccount',
   requestBillingChange: 'requestBillingChange',
   resolveBillingRequest: 'resolveBillingRequest',
   savePlan: 'savePlan',

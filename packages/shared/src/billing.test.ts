@@ -14,6 +14,11 @@ describe('addMonths', () => {
 });
 
 describe('billingState', () => {
+  it('internal accounts are always active, with no reminders or transitions', () => {
+    const lapsed = { ...base, trialEndsAt: t0 - DAY, internal: true };
+    expect(billingState(lapsed, t0)).toEqual({ status: 'active', nextTransitionAt: null, reminder: null });
+  });
+
   it('trial → reminder 3 days ahead → restricted when it ends unpaid', () => {
     const sub = { ...base, trialEndsAt: t0 + 14 * DAY };
     expect(billingState(sub, t0)).toEqual({ status: 'trialing', nextTransitionAt: t0 + 11 * DAY, reminder: null });

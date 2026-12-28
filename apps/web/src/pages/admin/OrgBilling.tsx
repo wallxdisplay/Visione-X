@@ -116,7 +116,7 @@ function ActionDialog({
   );
 }
 
-type Open = 'plan' | 'payment' | 'dates' | 'cancel' | 'overrides' | 'moveToApps' | { void: PaymentDoc } | { resolve: BillingRequestDoc } | null;
+type Open = 'plan' | 'payment' | 'dates' | 'cancel' | 'overrides' | 'moveToApps' | 'internal' | { void: PaymentDoc } | { resolve: BillingRequestDoc } | null;
 
 export function OrgBilling() {
   const { t } = useTranslation();
@@ -169,7 +169,9 @@ export function OrgBilling() {
         <section className="wxp-card">
           <h2 className="wxp-card__title">
             {plan?.name ?? s.planId} <StatusChip tone={STATUS_TONE[s.status]}>{t(`billing.status.${s.status}`)}</StatusChip>
+            {s.internal ? <StatusChip tone="info">{t('adminBilling.internal')}</StatusChip> : null}
           </h2>
+          {s.internal ? <Alert tone="info">{t('adminBilling.internalOnHelp')}</Alert> : null}
           <dl className="wxp-dl">
             <dt>{t('billing.interval')}</dt>
             <dd>{t(`billing.intervals.${s.interval}`)}</dd>
@@ -206,6 +208,11 @@ export function OrgBilling() {
               <Button variant="tertiary" onClick={() => setOpen('cancel')}>
                 {s.cancelAtPeriodEnd ? t('adminBilling.undoCancel') : t('adminBilling.cancelAtEnd')}
               </Button>
+            </div>
+          ) : null}
+          {editLimits ? (
+            <div className="admin-billing__actions">
+              <Button onClick={() => setOpen('internal')}>{s.internal ? t('adminBilling.internalOff') : t('adminBilling.internalOn')}</Button>
             </div>
           ) : null}
           {lines ? (
@@ -362,6 +369,18 @@ export function OrgBilling() {
         </ActionDialog>
       ) : null}
       {open && typeof open === 'object' && 'resolve' in open ? <ResolveDialog orgId={orgId} request={open.resolve} onClose={() => setOpen(null)} /> : null}
+      {open === 'internal' ? (
+        <ActionDialog
+          open
+          danger={!!s.internal}
+          title={s.internal ? t('adminBilling.internalOff') : t('adminBilling.internalOn')}
+          submitLabel={s.internal ? t('adminBilling.internalOff') : t('adminBilling.internalOn')}
+          onClose={() => setOpen(null)}
+          onSubmit={(reason) => call('setInternalAccount', { orgId, internal: !s.internal, reason })}
+        >
+          <p>{s.internal ? t('adminBilling.internalOffBody') : t('adminBilling.internalOnBody')}</p>
+        </ActionDialog>
+      ) : null}
       {open === 'overrides' ? <OverridesDialog orgId={orgId} current={overrides.data} onClose={() => setOpen(null)} /> : null}
     </>
   );

@@ -14,6 +14,7 @@ import {
   ResolveBillingRequestInput,
   SavePlanInput,
   SetCancellationInput,
+  SetInternalAccountInput,
   SetEntitlementOverridesInput,
   SaveRoleInput,
   CreatePlayerReleaseInput,
@@ -305,6 +306,7 @@ export const recordPayment = callable(RecordPaymentInput, billing.recordPayment)
 export const voidPayment = callable(VoidPaymentInput, billing.voidPayment);
 export const adjustBillingDates = callable(AdjustBillingDatesInput, billing.adjustBillingDates);
 export const setCancellation = callable(SetCancellationInput, billing.setCancellation);
+export const setInternalAccount = callable(SetInternalAccountInput, billing.setInternalAccount);
 export const requestBillingChange = callable(RequestBillingChangeInput, billing.requestBillingChange);
 export const resolveBillingRequest = callable(ResolveBillingRequestInput, billing.resolveBillingRequest);
 export const savePlan = callable(SavePlanInput, plans.savePlan);
