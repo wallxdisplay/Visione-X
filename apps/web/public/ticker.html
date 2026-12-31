@@ -1,0 +1,208 @@
+<!doctype html>
+<!--
+  Scrolling stock ticker for the "web page" widget: https://<host>/ticker.html
+  Options:  ?symbols=TCS,INFY,M%26M   which stocks, in this order
+            ?theme=dark               dark background (default: light)
+            ?speed=5                  1 (slow) to 10 (fast), default 4
+
+  FEED_URL is null until WallX has a market data licence covering public display; until then the
+  page is a client demo: simulated prices that move, with a permanent DEMO badge. Do not point it at an exchange's
+  website: their terms forbid it. The feed must return, already filtered to licensed data:
+    { "asOf": <epoch ms>, "label": "NSE", "items": [{ "symbol", "price", "change", "changePct" }] }
+  Plain older JavaScript and CSS on purpose: signage players can have old WebViews.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Stock ticker</title>
+    <style>
+      :root { --bg: #fff; --card: #fff; --line: #dcdce6; --text: #17171c; --up: #0a7d18; --down: #c62f35; --flat: #63636e; }
+      :root[data-theme='dark'] { --bg: #0b0c10; --card: #15171e; --line: #2b2e39; --text: #f4f4f7; --up: #3ddc67; --down: #ff6b70; --flat: #a5a7b4; }
+      html, body { height: 100%; margin: 0; overflow: hidden; background: var(--bg); color: var(--text); }
+      body {
+        display: flex; align-items: center;
+        font-family: Poppins, Roboto, 'Segoe UI', Arial, sans-serif;
+        /* Fills a thin LED strip; stays a sensible size when the zone is tall. */
+        font-size: 14px; font-size: min(40vh, calc(3vw + 8px));
+        font-variant-numeric: tabular-nums;
+      }
+      #view { flex: 1; min-width: 0; overflow: hidden; }
+      #track { display: inline-flex; white-space: nowrap; will-change: transform; animation: slide linear infinite; }
+      @keyframes slide { to { transform: translate3d(-50%, 0, 0); } }
+      .item {
+        display: flex; align-items: center; margin-right: 0.8em; padding: 0.35em 0.8em 0.35em 0.65em; line-height: 1.2;
+        background: var(--card); border: 1px solid var(--line); border-left: 0.28em solid var(--flat); border-radius: 0.3em;
+      }
+      .item.up { border-left-color: var(--up); }
+      .item.down { border-left-color: var(--down); }
+      .symbol { font-weight: 600; margin-right: 0.9em; }
+      .price { margin-right: 0.9em; }
+      .change { color: var(--flat); }
+      .up .change { color: var(--up); }
+      .down .change { color: var(--down); }
+      #badge { flex: none; margin: 0 0.6em; padding: 0.3em 0.6em; border-radius: 0.3em; font-size: 0.55em; font-weight: 700; background: #ffc400; color: #17171c; }
+      #badge.feed { background: var(--card); color: var(--flat); }
+      #message { padding: 0 1em; }
+      [hidden] { display: none !important; }
+    </style>
+  </head>
+  <body>
+    <div id="badge" hidden></div>
+    <div id="view"><div id="track"></div><div id="message" hidden></div></div>
+    <script>
+      (function () {
+        'use strict';
+        var FEED_URL = null;
+        var POLL_MS = 60000;
+        var STALE_MS = 15 * 60000; // without a successful update for this long, prices are removed
+
+        // Client demo: invented starting prices that drift at random. Not market data.
+        var DEMO_STEP_MS = 3000;
+        var DEMO = [
+          ['ADANIPORTS', 1800], ['ASIANPAINT', 2500], ['AXISBANK', 1400], ['BAJFINANCE', 1100], ['BEL', 400],
+          ['BHARTIARTL', 1900], ['CIPLA', 1500], ['COALINDIA', 400], ['HCLTECH', 1400], ['HDFCBANK', 850],
+          ['HINDUNILVR', 2200], ['ICICIBANK', 1600], ['INFY', 1100], ['ITC', 300], ['KOTAKBANK', 500],
+          ['LT', 4200], ['M&M', 3400], ['MARUTI', 13000], ['NTPC', 320], ['RELIANCE', 1200],
+          ['SBIN', 1100], ['SUNPHARMA', 2100], ['TATASTEEL', 160], ['TCS', 2500], ['TITAN', 4800]
+        ].map(function (s) {
+          var q = { symbol: s[0], open: s[1], price: s[1] * (1 + (Math.random() - 0.45) * 0.04) };
+          return settle(q);
+        });
+
+        function settle(q) {
+          q.price = Math.round(q.price * 20) / 20; // 5 paise steps
+          q.change = q.price - q.open;
+          q.changePct = (q.change / q.open) * 100;
+          return q;
+        }
+
+        /** Moves about a third of the prices a little, staying within 3% of the start. */
+        function demoStep() {
+          DEMO.forEach(function (q) {
+            if (Math.random() > 0.35) return;
+            var next = q.price * (1 + (Math.random() - 0.5) * 0.002);
+            if (Math.abs(next / q.open - 1) < 0.03) { q.price = next; settle(q); }
+          });
+          show(DEMO);
+        }
+
+        var params = new URLSearchParams(location.search);
+        var wanted = (params.get('symbols') || '').split(',').map(function (s) { return s.trim().toUpperCase(); }).filter(Boolean);
+        var speed = Math.min(10, Math.max(1, Number(params.get('speed')) || 4));
+        if (params.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+
+        var view = document.getElementById('view');
+        var track = document.getElementById('track');
+        var badge = document.getElementById('badge');
+        var message = document.getElementById('message');
+        var current = [];
+        var shownKey = '';
+        var lastOk = 0;
+
+        function num(n) {
+          return n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function span(cls, text) {
+          var el = document.createElement('span');
+          el.className = cls;
+          el.textContent = text;
+          return el;
+        }
+
+        function fill(el, q) {
+          el.className = 'item' + (q.change > 0 ? ' up' : q.change < 0 ? ' down' : '');
+          el.textContent = '';
+          el.appendChild(span('symbol', q.symbol));
+          el.appendChild(span('price', num(q.price)));
+          el.appendChild(span('change', num(q.change) + ' (' + num(q.changePct) + '%)'));
+        }
+
+        function pick(items) {
+          if (!wanted.length) return items;
+          return wanted.map(function (s) {
+            return items.filter(function (q) { return q.symbol === s; })[0];
+          }).filter(Boolean);
+        }
+
+        function say(text) {
+          track.textContent = '';
+          shownKey = '';
+          current = [];
+          message.textContent = text;
+          message.hidden = false;
+        }
+
+        /** Two identical halves, each at least as wide as the view, so the loop has no gap. */
+        function layout() {
+          if (!current.length) return;
+          track.textContent = '';
+          function add() {
+            current.forEach(function (q) {
+              var el = document.createElement('div');
+              fill(el, q);
+              track.appendChild(el);
+            });
+          }
+          add();
+          var one = track.getBoundingClientRect().width;
+          if (!one) return;
+          var copies = Math.ceil(view.clientWidth / one);
+          for (var i = 1; i < copies * 2; i++) add();
+          var em = parseFloat(getComputedStyle(document.body).fontSize);
+          track.style.animationDuration = (one * copies) / (speed * em * 0.75) + 's';
+        }
+
+        function show(items) {
+          var next = pick(items);
+          if (!next.length) return say('None of the chosen stocks are available.');
+          message.hidden = true;
+          var key = next.map(function (q) { return q.symbol; }).join();
+          current = next;
+          if (key === shownKey) {
+            // Same stocks: change the prices in place, so the scroll does not jump.
+            for (var i = 0; i < track.children.length; i++) fill(track.children[i], next[i % next.length]);
+          } else {
+            shownKey = key;
+            layout();
+          }
+        }
+
+        function setBadge(text, feed) {
+          badge.textContent = text;
+          badge.className = feed ? 'feed' : '';
+          badge.hidden = false;
+        }
+
+        function poll() {
+          var xhr = new XMLHttpRequest();
+          xhr.open('GET', FEED_URL);
+          xhr.timeout = 20000;
+          xhr.onloadend = function () {
+            try {
+              if (xhr.status !== 200) throw new Error('HTTP ' + xhr.status);
+              var data = JSON.parse(xhr.responseText);
+              show(data.items);
+              var time = new Date(data.asOf).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' });
+              setBadge(data.label + ' ' + time, true);
+              lastOk = Date.now();
+            } catch (e) {
+              // Never falls back to demo prices.
+              if (Date.now() - lastOk > STALE_MS) { badge.hidden = true; say('Prices are not available right now.'); }
+            }
+            setTimeout(poll, POLL_MS);
+          };
+          xhr.send();
+        }
+
+        var resizing;
+        window.addEventListener('resize', function () { clearTimeout(resizing); resizing = setTimeout(layout, 200); });
+
+        if (FEED_URL) poll();
+        else { setBadge('DEMO', false); show(DEMO); setInterval(demoStep, DEMO_STEP_MS); }
+      })();
+    </script>
+  </body>
+</html>
