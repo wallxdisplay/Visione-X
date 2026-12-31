@@ -212,6 +212,7 @@ export const CALLABLES = {
   setPartnerAccess: 'setPartnerAccess',
   saveBrand: 'saveBrand',
   setBrandDomains: 'setBrandDomains',
+  saveWhiteLabelSetup: 'saveWhiteLabelSetup',
   saveApp: 'saveApp',
   seedAppCatalog: 'seedAppCatalog',
   moveToAppPricing: 'moveToAppPricing',

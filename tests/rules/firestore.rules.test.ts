@@ -460,3 +460,43 @@ describe('app catalog', () => {
     await assertFails(setDoc(doc(bill, 'apps/weather'), { priceMinor: 1 }));
   });
 });
+
+describe('white-label web addresses', () => {
+  it('anyone reads a brand’s address only while white label applies to its owner; nobody writes', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, 'accounts/acc1'), { name: 'Deccan Displays', status: 'active', whiteLabel: true });
+      await setDoc(doc(db, 'brandDomains/signage.deccan.in'), { hostname: 'signage.deccan.in', owner: { kind: 'account', id: 'acc1' }, brand: { name: 'Deccan Signage' } });
+      await setDoc(doc(db, 'orgs/org1/entitlements/current'), { features: ['media.basic', 'branding.whiteLabel'] });
+      await setDoc(doc(db, 'brandDomains/tv.acme.in'), { hostname: 'tv.acme.in', owner: { kind: 'org', id: 'org1' }, brand: { name: 'Acme TV' } });
+    });
+    const anon = env.unauthenticatedContext().firestore();
+    await assertSucceeds(getDoc(doc(anon, 'brandDomains/signage.deccan.in')));
+    await assertSucceeds(getDoc(doc(anon, 'brandDomains/tv.acme.in')));
+    // An address nobody uses: no brand, no error.
+    await assertSucceeds(getDoc(doc(anon, 'brandDomains/unknown.example.com')));
+    await assertFails(getDocs(collection(anon, 'brandDomains')));
+    await assertFails(setDoc(doc(anon, 'brandDomains/evil.example.com'), { brand: { name: 'X' } }));
+
+    // WallX switches white label off for the reseller; the organization's plan loses it.
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, 'accounts/acc1'), { name: 'Deccan Displays', status: 'active', whiteLabel: false });
+      await setDoc(doc(db, 'orgs/org1/entitlements/current'), { features: ['media.basic'] });
+    });
+    await assertFails(getDoc(doc(anon, 'brandDomains/signage.deccan.in')));
+    await assertFails(getDoc(doc(anon, 'brandDomains/tv.acme.in')));
+
+    // WallX switches white label on for the organization itself (White label setup): shown, whatever its plan.
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'orgs/org1'), { name: 'Acme', status: 'active', whiteLabel: true });
+    });
+    await assertSucceeds(getDoc(doc(anon, 'brandDomains/tv.acme.in')));
+
+    // An inactive reseller's address shows no brand either.
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'accounts/acc1'), { name: 'Deccan Displays', status: 'inactive', whiteLabel: true });
+    });
+    await assertFails(getDoc(doc(anon, 'brandDomains/signage.deccan.in')));
+  });
+});

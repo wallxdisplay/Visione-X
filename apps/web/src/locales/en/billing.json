@@ -1,6 +1,6 @@
 {
   "billing": {
-    "description": "Your plan, screens and payments. Payments are handled by WallX; invoices are sent to you separately.",
+    "description": "Your plan, screens and payments. Payments are handled by {{company}}; invoices are sent to you separately.",
     "noAccessTitle": "Billing is visible to owners",
     "noAccessBody": "Ask an owner of the organization for billing details.",
     "none": "There is no subscription yet. It starts when the organization is approved.",
@@ -21,7 +21,7 @@
     "price": "Price",
     "plusGst": "(plus GST)",
     "freeTrial": "Free during the trial",
-    "customPrice": "As agreed with WallX",
+    "customPrice": "As agreed with {{company}}",
     "trialEnds": "Trial ends",
     "paidThrough": "Paid through",
     "endsOn": "Ends on",
@@ -34,10 +34,10 @@
       "cancelled": "Cancelled"
     },
     "statusHelp": {
-      "trialing": "Everything works during the trial. Contact WallX (Request a change) to choose a paid plan before it ends.",
+      "trialing": "Everything works during the trial. Contact {{company}} (Request a change) to choose a paid plan before it ends.",
       "active": "Your subscription is paid and active.",
       "past_due": "The paid period has ended. Renew within the grace period to avoid interruption; everything still works until then.",
-      "restricted": "Editing and publishing are paused because the subscription lapsed. Screens keep playing their current content. Contact WallX to renew.",
+      "restricted": "Editing and publishing are paused because the subscription lapsed. Screens keep playing their current content. Contact {{company}} to renew.",
       "cancelled": "The subscription has ended. Screens keep playing their last content; editing and publishing are paused."
     },
     "payments": "Payments",
@@ -58,7 +58,7 @@
     "invoiceNo": "Invoice no.",
     "covers": "Covers",
     "voided": "Void",
-    "requests": "Requests to WallX",
+    "requests": "Requests to {{company}}",
     "kinds": {
       "add_screens": "Change number of screens",
       "change_plan": "Change plan",
@@ -71,20 +71,20 @@
       "done": "Done",
       "declined": "Declined"
     },
-    "wallxNote": "WallX: {{note}}",
+    "wallxNote": "{{company}}: {{note}}",
     "requestChange": "Request a change",
-    "requestHelp": "WallX billing will contact you to confirm the change and the payment.",
+    "requestHelp": "{{company}} billing will contact you to confirm the change and the payment.",
     "requestKind": "What do you need?",
     "planOption": "{{name}} · {{price}} per screen / month",
     "screensWanted": "Number of screens",
     "message": "Message",
     "send": "Send request",
-    "requestSent": "Request sent. WallX billing will get back to you.",
+    "requestSent": "Request sent. {{company}} billing will get back to you.",
     "yourReseller": "your reseller",
     "viaReseller": "Your plan and screens are provided by {{name}}. Contact them for changes, invoices and payments.",
     "priceViaReseller": "Agreed with {{name}}",
     "descriptionReseller": "Your plan and screens.",
-    "internal": "This is an internal WallX account: every feature is included with no limits, and there is nothing to pay."
+    "internal": "This is an internal {{company}} account: every feature is included with no limits, and there is nothing to pay."
   },
   "billingBanner": {
     "trialEnding": "Your free trial ends on {{date}}. Choose a plan to keep editing and publishing.",
@@ -173,7 +173,7 @@
     "internal": "Internal account",
     "internalOn": "Make internal account",
     "internalOff": "Make customer account",
-    "internalOnBody": "For WallX's own organizations (company account, demos, staff testing). The organization gets every released and beta feature with no limits, is always active and is never billed. Billing dates and payments are ignored while this is on.",
+    "internalOnBody": "For {{company}}'s own organizations (company account, demos, staff testing). The organization gets every released and beta feature with no limits, is always active and is never billed. Billing dates and payments are ignored while this is on.",
     "internalOffBody": "The organization goes back to its plan and billing dates. If the paid period or trial is over, editing and publishing pause until it is renewed.",
     "internalOnHelp": "Internal account: every released and beta feature, no limits, always active, never billed. The plan, dates and payments below are ignored."
   },
@@ -258,7 +258,7 @@
     "liveRefreshSec": "Live sensor refresh (seconds; ∞ = every 10 s)"
   },
   "adminApps": {
-    "description": "What WallX sells as apps, the price of each and what it costs to run. Customers start buying apps in a later phase.",
+    "description": "What {{company}} sells as apps, the price of each and what it costs to run. Customers start buying apps in a later phase.",
     "new": "New app",
     "edit": "Edit {{name}}",
     "empty": "The app catalog is empty.",
@@ -302,7 +302,7 @@
     "dealerHint": "Leave empty to use each reseller’s discount.",
     "dealerError": "Enter rupees, not more than the price.",
     "costLabel": "Our cost (₹ per month)",
-    "costHint": "Estimated cost to WallX per unit (see the price sheet).",
+    "costHint": "Estimated cost to {{company}} per unit (see the price sheet).",
     "marginHint": "Margin {{margin}}%. Lowest price at 70% margin: {{lowest}}.",
     "costNote": "Cost note (staff only)",
     "activeLabel": "Sold (shown in the store)",
@@ -354,7 +354,7 @@
   "appStore": {
     "description": "Choose how many screens you pay for and which apps they run. Each app has its own monthly price.",
     "viaReseller": "Your apps are provided by {{name}}. Contact them to add or remove apps.",
-    "planPricing": "Your plan includes its features on every screen. To choose apps one by one, ask WallX to move you to app pricing (Billing → Request a change).",
+    "planPricing": "Your plan includes its features on every screen. To choose apps one by one, ask {{company}} to move you to app pricing (Billing → Request a change).",
     "toBilling": "Go to Billing",
     "trial": "Every app is free during your trial (until {{date}}). Choose what you want to keep; changes are free until then.",
     "scheduled": "From {{date}}:",
@@ -406,7 +406,7 @@
     "paymentHint": "Plus {{amount}} of App store charges."
   },
   "adminCosts": {
-    "description": "What each organization and app earns against what it costs WallX to run, from measured usage and your unit costs.",
+    "description": "What each organization and app earns against what it costs {{company}} to run, from measured usage and your unit costs.",
     "month": "Month",
     "editRates": "Unit costs",
     "summary": "This month",
@@ -427,7 +427,7 @@
     "none": "No usage rolled up for this month yet. The daily job adds yesterday every morning.",
     "note": "Usage is counted per UTC day and rolled up each morning; today appears tomorrow. Cloud prices ignore free tiers, so real costs are lower while you are small. Staff costs, hardware and sales are not included.",
     "ratesTitle": "Unit costs (₹)",
-    "ratesHint": "What each unit costs WallX, before GST. Starting values come from the phase 0 price sheet; update them when Google prices or the dollar rate change.",
+    "ratesHint": "What each unit costs {{company}}, before GST. Starting values come from the phase 0 price sheet; update them when Google prices or the dollar rate change.",
     "rates": {
       "per1000Heartbeats": "Per 1,000 heartbeats (≈ 83 screen-hours online)",
       "perGbDelivered": "Per GB of media delivered to screens",
@@ -475,7 +475,7 @@
     "igst": "IGST {{pct}}%",
     "total": "Total",
     "paidThrough": "Paid through after this",
-    "note": "Pay securely with UPI, card or netbanking through Razorpay. WallX sends the tax invoice separately.",
+    "note": "Pay securely with UPI, card or netbanking through Razorpay. {{company}} sends the tax invoice separately.",
     "pay": "Pay {{amount}}",
     "payShort": "Pay",
     "paid": "Payment of {{amount}} received. Thank you!",
@@ -485,7 +485,7 @@
     "checkoutBlocked": "The payment window could not load. Check your connection or ad blocker and try again."
   },
   "appLock": {
-    "soon": "{{app}} is coming soon. WallX will let you know when you can add it.",
+    "soon": "{{app}} is coming soon. {{company}} will let you know when you can add it.",
     "available": "Add the {{app}} app in the App store to use this.",
     "askOwner": "Ask your organization’s owner to add the {{app}} app in the App store.",
     "open": "Open App store"

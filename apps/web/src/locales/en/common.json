@@ -1,7 +1,7 @@
 {
   "help": {
-    "description": "Contact WallX, give our support team temporary access, and find quick guides.",
-    "contactTitle": "Contact WallX support",
+    "description": "Contact {{company}}, give our support team temporary access, and find quick guides.",
+    "contactTitle": "Contact {{company}} support",
     "noContacts": "Support contacts will appear here soon.",
     "whatsapp": "WhatsApp {{number}}",
     "orgId": "Your organization ID (mention it when you contact us):",
@@ -10,7 +10,7 @@
     "guides": {
       "pair": {
         "title": "Add a screen",
-        "body": "Install the WallX Play Player on the Android box and open it. It shows a pairing code: add the screen here with that code (or scan the QR code with your phone).",
+        "body": "Install the {{product}} Player on the Android box and open it. It shows a pairing code: add the screen here with that code (or scan the QR code with your phone).",
         "link": "Go to Screens"
       },
       "content": {
@@ -45,18 +45,18 @@
       },
       "billing": {
         "title": "Subscription",
-        "body": "See your plan, usage and payments, and ask WallX to add screens or change the plan.",
+        "body": "See your plan, usage and payments, and ask {{company}} to add screens or change the plan.",
         "link": "Open Subscription & Billing"
       }
     }
   },
   "supportAccess": {
-    "title": "WallX support access",
-    "explain": "WallX support staff can see your organization only while you allow it, for the time you choose. They never see passwords or API keys, and cannot change your team, billing or settings. Everything they do is in your activity log.",
+    "title": "{{company}} support access",
+    "explain": "{{company}} support staff can see your organization only while you allow it, for the time you choose. They never see passwords or API keys, and cannot change your team, billing or settings. Everything they do is in your activity log.",
     "give": "Give support access",
     "giveConfirm": "Give access",
     "giveHint": "You can end it at any time. It also ends by itself when the time is up.",
-    "none": "WallX support has no access to your organization.",
+    "none": "{{company}} support has no access to your organization.",
     "history": "Earlier access",
     "level": "Access",
     "levels": {
@@ -91,7 +91,7 @@
     "ended": "Ended {{at}}",
     "opened_one": "used by {{count}} person",
     "opened_other": "used by {{count}} people",
-    "session": "You are in {{org}} with WallX support access until {{until}}. The customer can see this and end it."
+    "session": "You are in {{org}} with {{company}} support access until {{until}}. The customer can see this and end it."
   },
   "adminSupport": {
     "origins": {
@@ -99,7 +99,7 @@
       "staff_request": "requested by {{email}}",
       "emergency": "emergency access by {{email}}"
     },
-    "description": "Customer organizations are visible to WallX staff only through time-limited access the customer can see and end.",
+    "description": "Customer organizations are visible to {{company}} staff only through time-limited access the customer can see and end.",
     "request": "Request access",
     "send": "Send request",
     "grantNow": "Give emergency access",
@@ -118,7 +118,7 @@
     "policy": "Owners and admins answer requests under Help & Support. Access ends on time automatically; support staff never see passwords or API keys."
   },
   "adminResellers": {
-    "description": "Partners who sell WallX Play: their dealer prices and wholesale payments, their team, and the organizations they manage through the partner portal.",
+    "description": "Partners who sell {{product}}: their dealer prices and wholesale payments, their team, and the organizations they manage through the partner portal.",
     "new": "New reseller",
     "edit": "Edit reseller",
     "name": "Name",
@@ -140,14 +140,14 @@
     "orgsOf": "Organizations of {{name}}",
     "reason": "Reason",
     "reasonHint": "Recorded in the audit log for each change, e.g. “Signed through partner”.",
-    "makeDirect": "Make WallX direct",
+    "makeDirect": "Make {{company}} direct",
     "noOrgs": "No organizations yet.",
     "addOrg": "Add organization",
     "chooseOrg": "Choose an organization",
     "assign": "Assign",
     "inactiveHint": "This reseller is inactive, so no organizations can be added.",
     "reseller": "Reseller",
-    "direct": "WallX direct",
+    "direct": "{{company}} direct",
     "details": "Billing & team",
     "paidThrough": "Paid through",
     "portal": "Partner portal",
@@ -179,7 +179,7 @@
     "whiteLabelLabel": "White label: the reseller can brand the app for its customers"
   },
   "adminSettings": {
-    "description": "Settings that apply to all of WallX Play.",
+    "description": "Settings that apply to all of {{product}}.",
     "readOnly": "Only superadmins can change platform settings.",
     "saved": "Platform settings saved.",
     "supportTitle": "Support contacts",
@@ -209,13 +209,13 @@
     "playerSignerNone": "No player release uploaded yet. The first release sets the signing key all later releases must use.",
     "payments": {
       "title": "Online payments (Razorpay)",
-      "hint": "Customers billed by WallX can pay with a Pay now button. Set the Razorpay secrets and deploy first; use test keys until you are ready.",
+      "hint": "Customers billed by {{company}} can pay with a Pay now button. Set the Razorpay secrets and deploy first; use test keys until you are ready.",
       "enabled": "Customers can pay online",
-      "state": "WallX GST state",
+      "state": "{{company}} GST state",
       "gst": "GST rate (%)",
       "trialPlan": "Plan after paying at the end of a trial",
-      "trialPlanHint": "Organizations still on the trial plan move to this plan when they pay online (plan pricing pays its price per screen; app pricing pays its screens and apps). Without one, WallX sets the plan first.",
-      "trialPlanNone": "None (WallX sets the plan)",
+      "trialPlanHint": "Organizations still on the trial plan move to this plan when they pay online (plan pricing pays its price per screen; app pricing pays its screens and apps). Without one, {{company}} sets the plan first.",
+      "trialPlanNone": "None ({{company}} sets the plan)",
       "webhook": "Razorpay webhook (events payment.captured and order.paid): {{url}}",
       "save": "Save payment settings"
     },
@@ -346,7 +346,7 @@
       "popupClosed": "The sign-in window was closed before finishing.",
       "invalidCode": "That code is not right. Enter the current code from your authenticator app.",
       "mfaSessionExpired": "Sign-in took too long. Go back and sign in again.",
-      "notEnabled": "This option is not turned on for WallX Play yet. Contact WallX support.",
+      "notEnabled": "This option is not turned on for {{product}} yet. Contact {{company}} support.",
       "tooManyFactors": "This account already has the most authenticator apps allowed. Remove one first."
     }
   },
@@ -395,7 +395,7 @@
       "support": "Support Access",
       "audit": "Audit Logs",
       "settings": "Platform Settings",
-      "whiteLabel": "White label",
+      "whiteLabel": "White label setup",
       "apps": "App catalog",
       "costs": "Profitability"
     },
@@ -425,16 +425,16 @@
   },
   "placeholder": {
     "title": "Coming in phase {{phase}}",
-    "description": "This area is part of the WallX Play roadmap and will be built in phase {{phase}}.",
+    "description": "This area is part of the {{product}} roadmap and will be built in phase {{phase}}.",
     "releaseTitle": "Planned for {{release}}",
-    "releaseDescription": "This area is planned for the {{release}} release of WallX Play, after the first version."
+    "releaseDescription": "This area is planned for the {{release}} release of {{product}}, after the first version."
   },
   "player": {
     "title": "Player registration",
-    "description": "WallX Play screens run the dedicated Android player app on the Android box connected to your LED controller.",
-    "step1": "Install the WallX Play Player app on the Android box.",
+    "description": "{{product}} screens run the dedicated Android player app on the Android box connected to your LED controller.",
+    "step1": "Install the {{product}} Player app on the Android box.",
     "step2": "Open the app. It shows a pairing code and QR code on the screen.",
-    "step3": "Sign in to WallX Play, open Screens and choose Add screen, then enter the code.",
+    "step3": "Sign in to {{product}}, open Screens and choose Add screen, then enter the code.",
     "step4": "An organization admin authorizes the screen before content is delivered."
   },
   "notFound": {
@@ -444,7 +444,7 @@
   },
   "notAuthorized": {
     "title": "No access",
-    "description": "This area is only for WallX platform administrators."
+    "description": "This area is only for {{company}} platform administrators."
   },
   "auth": {
     "email": "Email",
@@ -454,13 +454,13 @@
     "google": "Continue with Google",
     "backToSignIn": "Back to sign in",
     "signIn": {
-      "title": "Sign in to WallX Play",
+      "title": "Sign in to {{product}}",
       "action": "Sign in",
-      "noAccount": "New to WallX Play?"
+      "noAccount": "New to {{product}}?"
     },
     "signUp": {
       "title": "Create your account",
-      "description": "After verifying your email you can request an organization. WallX reviews every new organization before it goes live.",
+      "description": "After verifying your email you can request an organization. {{company}} reviews every new organization before it goes live.",
       "action": "Create account",
       "haveAccount": "Already have an account?",
       "confirm": "Confirm password",
@@ -498,8 +498,8 @@
       "enrolled": "Two-step verification is on. Sign-in will ask for a code from your authenticator app.",
       "removed": "Authenticator app removed.",
       "continue": "Continue",
-      "staffRequiredTitle": "Required for WallX staff",
-      "staffRequired": "Set up an authenticator app to use Super Admin and other WallX tools.",
+      "staffRequiredTitle": "Required for {{company}} staff",
+      "staffRequired": "Set up an authenticator app to use Super Admin and other {{company}} tools.",
       "signInAgain": "Sign out and sign in again with a code from your authenticator app to continue.",
       "recentLogin": "For your security, sign in again before changing two-step verification.",
       "signInAgainAction": "Sign in again",
@@ -507,7 +507,7 @@
       "setup": {
         "scan": "Scan this QR code with your authenticator app.",
         "enterCode": "Enter the 6-digit code the app shows.",
-        "qrAlt": "QR code to add WallX Play to an authenticator app",
+        "qrAlt": "QR code to add {{product}} to an authenticator app",
         "manual": "Cannot scan? Enter this key in the app:",
         "name": "Name (optional)",
         "nameHint": "Helps you tell apps apart, for example “Work phone”.",
@@ -515,18 +515,18 @@
       },
       "signIn": {
         "title": "Enter your verification code",
-        "description": "Open your authenticator app and enter the 6-digit code for WallX Play.",
+        "description": "Open your authenticator app and enter the 6-digit code for {{product}}.",
         "which": "Authenticator app",
         "action": "Verify",
-        "unsupported": "This account uses a kind of two-step verification this app does not support. Contact WallX support."
+        "unsupported": "This account uses a kind of two-step verification this app does not support. Contact {{company}} support."
       }
     }
   },
   "onboarding": {
     "pausedTitle": "Signups are paused",
-    "pausedBody": "WallX Play is not accepting new organizations at the moment. Please contact WallX support, or try again later.",
+    "pausedBody": "{{product}} is not accepting new organizations at the moment. Please contact {{company}} support, or try again later.",
     "title": "Set up your organization",
-    "description": "Tell us about your business. A WallX administrator reviews each request, usually within one business day.",
+    "description": "Tell us about your business. A {{company}} administrator reviews each request, usually within one business day.",
     "orgName": "Organization name",
     "contactName": "Contact person",
     "phone": "Phone",
@@ -542,12 +542,12 @@
     "resubmit": "Send updated request",
     "response": "Your reply to the reviewer",
     "responseRequired": "Add a short reply for the reviewer.",
-    "pendingBody": "Your request for {{org}} is waiting for WallX approval. You will be able to add screens and publish content once it is approved.",
+    "pendingBody": "Your request for {{org}} is waiting for {{company}} approval. You will be able to add screens and publish content once it is approved.",
     "submittedAt": "Submitted {{at}}",
-    "infoRequestedTitle": "WallX needs more information",
+    "infoRequestedTitle": "{{company}} needs more information",
     "rejectedTitle": "Your request was not approved",
     "newRequest": "Submit a new request",
-    "approvedNoAccess": "This organization is approved but not currently active. Contact WallX support if this is unexpected.",
+    "approvedNoAccess": "This organization is approved but not currently active. Contact {{company}} support if this is unexpected.",
     "hasActiveOrg": "You already belong to an active organization.",
     "goToDashboard": "Go to dashboard",
     "inviteHint": "Joining an existing organization? Open the invitation link your administrator sent you."
@@ -665,7 +665,7 @@
     },
     "setupTitle": "Get started",
     "steps": {
-      "approved": "Organization approved by WallX",
+      "approved": "Organization approved by {{company}}",
       "site": "Add your first site",
       "team": "Invite your team",
       "screen": "Pair your first screen",
@@ -679,7 +679,7 @@
     "allSitesHint": "Sees and manages every site.",
     "someSitesHint": "Sees and manages only these sites’ screens, sensors and alerts. Organization-wide settings (team, billing, integrations) are not available.",
     "sitesFor": "Sites for {{email}}",
-    "supportMember": "WallX support, until {{until}} (managed under Help & Support)",
+    "supportMember": "{{company}} support, until {{until}} (managed under Help & Support)",
     "description": "{{count}} of {{limit}} users on your plan",
     "invite": "Invite member",
     "email": "Email",
@@ -766,7 +766,7 @@
       "conversation": "Messages",
       "from": {
         "requester": "Requester",
-        "admin": "WallX"
+        "admin": "{{company}}"
       },
       "confirm": {
         "approve": "Approve organization?",
@@ -780,7 +780,7 @@
       },
       "confirmBody": {
         "approve": "{{org}} becomes active with {{trial}}. Its users can then add sites, team members and screens.",
-        "reject": "{{org}} will not be able to use WallX Play. The requester sees your reason.",
+        "reject": "{{org}} will not be able to use {{product}}. The requester sees your reason.",
         "request_info": "{{org}} stays inactive until the requester answers. They see your message."
       },
       "messageRequired": "Message to requester",
@@ -801,10 +801,10 @@
       "reasonHint": "At least 5 characters. Recorded in the audit log."
     },
     "users": {
-      "description": "WallX staff and their platform roles.",
+      "description": "{{company}} staff and their platform roles.",
       "grant": "Grant or change a role",
       "grantAction": "Save role",
-      "emailHint": "The person must already have a WallX Play account.",
+      "emailHint": "The person must already have a {{product}} account.",
       "saved": "Role updated for {{email}}. They must sign in again for it to apply.",
       "superadminOnly": "Only superadmins can manage platform roles.",
       "updated": "Updated",
@@ -823,13 +823,13 @@
       "reason": "Reason",
       "actorType": {
         "user": "Customer user",
-        "platform_user": "WallX staff",
+        "platform_user": "{{company}} staff",
         "system": "System"
       }
     }
   },
   "activity": {
-    "description": "Who did what in your organization, and when: content, screens, team, billing and WallX support access.",
+    "description": "Who did what in your organization, and when: content, screens, team, billing and {{company}} support access.",
     "noAccessTitle": "You cannot see the activity log",
     "noAccessBody": "Ask an owner or admin for the “See the activity log” permission.",
     "empty": "No activity yet.",
@@ -837,12 +837,12 @@
     "who": "Who",
     "what": "What",
     "member": "A member",
-    "wallx": "WallX",
+    "wallx": "{{company}}",
     "apiKey": "API key",
-    "system": "WallX Play (automatic)",
+    "system": "{{product}} (automatic)",
     "reason": "Reason: {{reason}}",
     "older": "Show older",
-    "note": "The log cannot be changed or deleted. Actions by WallX support while you allow access appear here too.",
+    "note": "The log cannot be changed or deleted. Actions by {{company}} support while you allow access appear here too.",
     "actions": {
       "screen_paired": "Screen added",
       "screen_authorized": "Screen authorized",
@@ -858,14 +858,14 @@
       "emergency_started": "Emergency message started",
       "support_access_granted": "Support access given",
       "support_access_revoked": "Support access ended",
-      "support_access_opened": "WallX support opened your organization",
-      "support_access_requested": "WallX support asked for access",
-      "support_access_emergency": "WallX support used emergency access",
+      "support_access_opened": "{{company}} support opened your organization",
+      "support_access_requested": "{{company}} support asked for access",
+      "support_access_emergency": "{{company}} support used emergency access",
       "support_access_expired": "Support access ended (time up)",
       "billing_payment_recorded": "Payment recorded",
       "billing_payment_online": "Online payment received",
       "billing_apps_changed": "Screens or apps changed",
-      "billing_subscription_updated": "Subscription changed by WallX",
+      "billing_subscription_updated": "Subscription changed by {{company}}",
       "billing_status_changed": "Subscription status changed",
       "org_settings_updated": "Organization settings changed",
       "media_created": "Media uploaded",
@@ -882,11 +882,11 @@
       "apikey_revoked": "API key revoked",
       "org_signup_submitted": "Organization signup sent",
       "org_signup_resubmitted": "Organization signup sent again",
-      "org_signup_approve": "Organization approved by WallX",
-      "org_signup_reject": "Organization signup declined by WallX",
-      "org_signup_request_info": "WallX asked for more information",
-      "org_suspend": "Organization suspended by WallX",
-      "org_reactivate": "Organization reactivated by WallX",
+      "org_signup_approve": "Organization approved by {{company}}",
+      "org_signup_reject": "Organization signup declined by {{company}}",
+      "org_signup_request_info": "{{company}} asked for more information",
+      "org_suspend": "Organization suspended by {{company}}",
+      "org_reactivate": "Organization reactivated by {{company}}",
       "publish_approved": "Publish approved",
       "publish_rejected": "Publish declined",
       "screen_command_refresh": "Screen refresh sent",
@@ -895,8 +895,8 @@
       "screen_command_clear_cache": "Clear cache sent",
       "screen_command_screenshot": "Screenshot requested",
       "billing_request_created": "Billing request sent",
-      "billing_request_done": "Billing request handled by WallX",
-      "billing_request_declined": "Billing request declined by WallX"
+      "billing_request_done": "Billing request handled by {{company}}",
+      "billing_request_declined": "Billing request declined by {{company}}"
     }
   },
   "trialOffer": {

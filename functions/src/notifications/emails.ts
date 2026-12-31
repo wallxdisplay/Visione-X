@@ -10,7 +10,6 @@
 import { onDocumentCreated } from 'firebase-functions/v2/firestore';
 import { logger } from 'firebase-functions/v2';
 import {
-  PRODUCT_NAME,
   REGION,
   paths,
   type MemberDoc,
@@ -21,16 +20,21 @@ import {
 } from '@wallx-play/shared';
 import { getDeps } from '../lib/admin';
 import type { Deps } from '../lib/context';
-import { sendMail, mailAppUrl, mailProduct } from '../lib/email';
+import { sendMail, mailAppUrl, mailCompany, mailProduct } from '../lib/email';
 import { orgMailBrand } from '../branding/branding';
 import { MAIL_SECRETS } from '../options';
 
 type Params = Record<string, string | number>;
+interface Names {
+  product: string;
+  company: string;
+}
 
 interface Template {
   permission: OrgPermission;
-  subject: (p: Params, date: (v: unknown) => string) => string;
-  body: (p: Params, date: (v: unknown) => string) => string;
+  /** `names`: the product and company names, or the white-label brand's. */
+  subject: (p: Params, date: (v: unknown) => string, names: Names) => string;
+  body: (p: Params, date: (v: unknown) => string, names: Names) => string;
 }
 
 const s = (v: unknown) => (v === undefined || v === null ? '' : String(v));
@@ -40,8 +44,8 @@ export const EMAIL_TEMPLATES: Partial<Record<NotificationType, Template>> = {
   screen_offline: {
     permission: 'screen.manage',
     subject: (p) => `Screen offline: ${s(p.screen)}`,
-    body: (p, date) =>
-      `${s(p.screen)} went offline${p.lastSeen ? ` (last seen ${date(p.lastSeen)})` : ''}.\n\nCheck its power and network connection. You will see it back online in ${PRODUCT_NAME} as soon as it reconnects.`,
+    body: (p, date, { product }) =>
+      `${s(p.screen)} went offline${p.lastSeen ? ` (last seen ${date(p.lastSeen)})` : ''}.\n\nCheck its power and network connection. You will see it back online in ${product} as soon as it reconnects.`,
   },
   emergency_started: {
     permission: 'screen.manage',
@@ -74,8 +78,8 @@ export const EMAIL_TEMPLATES: Partial<Record<NotificationType, Template>> = {
   billing_trial_ending: {
     permission: 'billing.manage',
     subject: (p, date) => `Your free trial ends on ${date(p.until)}`,
-    body: (p, date) =>
-      `Your ${PRODUCT_NAME} free trial ends on ${date(p.until)}. Choose a plan to keep your screens running.`,
+    body: (p, date, { product }) =>
+      `Your ${product} free trial ends on ${date(p.until)}. Choose a plan to keep your screens running.`,
   },
   billing_due_soon: {
     permission: 'billing.manage',
@@ -112,19 +116,19 @@ export const EMAIL_TEMPLATES: Partial<Record<NotificationType, Template>> = {
   billing_request_resolved: {
     permission: 'billing.manage',
     subject: () => 'Your billing request was handled',
-    body: (p) => `WallX handled your billing request (${s(p.status)}).`,
+    body: (p, _date, { company }) => `${company} handled your billing request (${s(p.status)}).`,
   },
   support_access_requested: {
     permission: 'member.manage',
-    subject: () => 'WallX support asks for access',
-    body: (p) =>
-      `WallX support asks for access to your organization for ${s(p.hours)} hours.\n\nReason: ${s(p.reason)}\n\nYou can approve or decline the request in Team.`,
+    subject: (_p, _date, { company }) => `${company} support asks for access`,
+    body: (p, _date, { company }) =>
+      `${company} support asks for access to your organization for ${s(p.hours)} hours.\n\nReason: ${s(p.reason)}\n\nYou can approve or decline the request in Team.`,
   },
   support_access_granted: {
     permission: 'member.manage',
-    subject: () => 'WallX support has emergency access',
-    body: (p) =>
-      `WallX gave its support team emergency access to your organization for ${s(p.hours)} hours.\n\nReason: ${s(p.reason)}\n\nYou can end the access at any time in Team.`,
+    subject: (_p, _date, { company }) => `${company} support has emergency access`,
+    body: (p, _date, { company }) =>
+      `${company} gave its support team emergency access to your organization for ${s(p.hours)} hours.\n\nReason: ${s(p.reason)}\n\nYou can end the access at any time in Team.`,
   },
 };
 
@@ -199,8 +203,9 @@ export async function deliverNotificationEmail(
       ? (n.type === 'screen_offline' ? fmtTime : fmt).format(new Date(v))
       : s(v);
   const brand = await orgMailBrand(db, orgId);
-  const subject = `${template.subject(n.params, date)} · ${org.name}`;
-  const text = `${template.body(n.params, date)}\n\nOrganization: ${org.name}\n\nYou receive this because you manage this in ${mailProduct(brand)}. An admin can turn off alert emails in Organization settings.`;
+  const names = { product: mailProduct(brand), company: mailCompany(brand) };
+  const subject = `${template.subject(n.params, date, names)} · ${org.name}`;
+  const text = `${template.body(n.params, date, names)}\n\nOrganization: ${org.name}\n\nYou receive this because you manage this in ${mailProduct(brand)}. An admin can turn off alert emails in Organization settings.`;
   const sent = await sendMail(deps, {
     to,
     brand,

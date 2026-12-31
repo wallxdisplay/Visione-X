@@ -1,7 +1,7 @@
 import { FirebaseError } from 'firebase/app';
 import { httpsCallable } from 'firebase/functions';
 import { CALLABLES } from '@wallx-play/shared';
-import i18n from '../i18n';
+import i18n, { brandText } from '../i18n';
 import { functions, useEmulators } from './firebase';
 
 /** Calls a Cloud Function by its shared name. Server re-validates and authorizes everything. */
@@ -39,7 +39,8 @@ export function errorMessage(err: unknown): string {
     if (authKey) return i18n.t(authKey);
     // Callable errors carry messages written for end users by our functions.
     if (err.code.startsWith('functions/') && err.code !== 'functions/internal' && err.message) {
-      return err.message;
+      // Written with WallX's names; a white-label brand's replace them.
+      return brandText(err.message);
     }
     if (err.code === 'permission-denied' || err.code === 'functions/permission-denied') {
       return i18n.t('errors.permissionDenied');

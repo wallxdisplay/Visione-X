@@ -142,7 +142,7 @@ Keep the active organization visible in the global shell. Use organization-scope
 
 ## 8. Customer Portal Navigation
 
-Use a clean left sidebar with grouped navigation. Recommended order:
+Use a clean left sidebar with grouped navigation. The look follows WallX One's solid style (see its DESIGN.md): the sidebar is a white panel where every item carries a small solid colour tile with a white icon (`NAV_HUES` in AppShell.tsx) and the current page is a soft wash of its colour with an edge marker; the top bar is a deep tone of the primary colour with white content; each page opens with one solid band in the primary colour (`.wxp-page-header`) whose main action is a white button; status chips are solid with white text. The primary colour is WallX Play's indigo, or a white-label brand's main colour. Recommended order:
 
 **Overview**
 - Dashboard

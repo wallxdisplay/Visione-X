@@ -55,7 +55,7 @@ a {
 }
 .wxp-btn--primary {
   background: var(--color-primary);
-  color: #fff;
+  color: var(--color-on-primary);
 }
 .wxp-btn--primary:hover:not(:disabled) {
   background: var(--color-primary-hover);
@@ -101,11 +101,12 @@ a {
   border-radius: 50%;
   background: currentColor;
 }
-.wxp-chip--success { background: var(--color-success-soft); color: var(--color-success); }
-.wxp-chip--warning { background: var(--color-warning-soft); color: var(--color-warning); }
-.wxp-chip--danger { background: var(--color-danger-soft); color: var(--color-danger); }
-.wxp-chip--info { background: var(--color-info-soft); color: var(--color-info); }
-.wxp-chip--neutral { background: var(--color-neutral-soft); color: var(--color-ink-secondary); }
+/* Solid pills: colour is solid, not tinted, with white text. */
+.wxp-chip--success { background: var(--color-success); color: #fff; }
+.wxp-chip--warning { background: var(--color-warning); color: #fff; }
+.wxp-chip--danger { background: var(--color-danger); color: #fff; }
+.wxp-chip--info { background: var(--color-info); color: #fff; }
+.wxp-chip--neutral { background: var(--color-ink-muted); color: #fff; }
 
 /* ---------- Card ---------- */
 .wxp-card {
@@ -121,20 +122,58 @@ a {
 }
 
 /* ---------- Page header ---------- */
+/* One solid band per page, in the main colour (WallX Play's, or a white-label brand's): the
+   title and what the page is for in white, its one action a white button in the band's colour. */
 .wxp-page-header {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
   margin-bottom: var(--space-6);
+  padding: var(--space-5) var(--space-6);
+  border-radius: 16px;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
 }
 .wxp-page-header h1 {
-  font-size: 28px;
+  font-size: 26px;
   font-weight: 680;
+  color: inherit;
 }
 .wxp-page-header p {
   margin: var(--space-1) 0 0;
-  color: var(--color-ink-secondary);
+  color: color-mix(in srgb, var(--color-on-primary) 85%, transparent);
+}
+.wxp-page-header a:not(.wxp-btn) {
+  color: inherit;
+}
+.wxp-page-header > div:last-child:not(:first-child) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  flex: none;
+}
+.wxp-page-header .wxp-btn {
+  white-space: nowrap;
+}
+.wxp-page-header .wxp-btn--primary,
+.wxp-page-header .wxp-btn--primary:hover:not(:disabled) {
+  background: var(--color-on-primary);
+  color: var(--color-primary);
+}
+.wxp-page-header .wxp-btn--secondary,
+.wxp-page-header .wxp-btn--tertiary {
+  background: rgb(0 0 0 / 0.2);
+  border-color: transparent;
+  color: var(--color-on-primary);
+}
+.wxp-page-header .wxp-btn--secondary:hover:not(:disabled),
+.wxp-page-header .wxp-btn--tertiary:hover:not(:disabled) {
+  background: rgb(0 0 0 / 0.3);
+}
+.wxp-page-header .wxp-input {
+  color: var(--color-ink);
 }
 
 /* ---------- Forms ---------- */

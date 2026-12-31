@@ -40,6 +40,7 @@ import {
   SetAccountPaidThroughInput,
   SetPartnerAccessInput,
   SaveBrandInput,
+  SaveWhiteLabelSetupInput,
   SetBrandDomainsInput,
   SaveAppInput,
   MoveToAppPricingInput,
@@ -248,6 +249,7 @@ export const setPartnerAccess = callable(SetPartnerAccessInput, partners.setPart
 // White label
 export const saveBrand = callable(SaveBrandInput, branding.saveBrand, { timeoutSeconds: 300 });
 export const setBrandDomains = callable(SetBrandDomainsInput, branding.setBrandDomains);
+export const saveWhiteLabelSetup = callable(SaveWhiteLabelSetupInput, branding.saveWhiteLabelSetup, { timeoutSeconds: 300 });
 
 // App catalog (App store, phase 1)
 export const saveApp = callable(SaveAppInput, appCatalog.saveApp);

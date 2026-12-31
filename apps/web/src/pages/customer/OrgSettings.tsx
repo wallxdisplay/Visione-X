@@ -102,10 +102,10 @@ export function OrgSettings() {
           </form>
         </Card>
       </div>
-      {editable && (entitlements?.features.includes('branding.whiteLabel') || org?.brand) ? (
+      {editable && (org?.whiteLabel || entitlements?.features.includes('branding.whiteLabel') || org?.brand) ? (
         <Card title={t('brand.orgTitle')}>
           <p className="wxp-muted">{org?.partnerBrand ? t('brand.orgOverPartner', { name: org.partnerBrand.name }) : t('brand.orgDescription')}</p>
-          {entitlements?.features.includes('branding.whiteLabel') ? null : <Alert tone="warning">{t('brand.notInPlan')}</Alert>}
+          {org?.whiteLabel || entitlements?.features.includes('branding.whiteLabel') ? null : <Alert tone="warning">{t('brand.notInPlan')}</Alert>}
           <BrandEditor key={org?.brand?.updatedAt ?? 0} target={{ kind: 'org', orgId }} current={org?.brand ?? null} />
           {org?.brand?.domains.length ? <p className="wxp-muted">{t('brand.domains', { list: org.brand.domains.join(', ') })}</p> : <p className="wxp-muted">{t('brand.domainHint')}</p>}
         </Card>

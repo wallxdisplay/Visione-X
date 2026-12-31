@@ -1,50 +1,76 @@
-import { collection, limit, query, where } from 'firebase/firestore';
-import { Alert, Button, Dialog, PageHeader, TextAreaField } from '@wallx-play/ui';
-import { Hostname, hasPlatformPermission, type AccountDoc, type Brand, type BrandTarget, type OrgDoc } from '@wallx-play/shared';
+import { collection, limit, orderBy, query, where } from 'firebase/firestore';
+import { Button, Dialog, PageHeader, SelectField, Spinner, StatusChip } from '@wallx-play/ui';
+import { hasPlatformPermission, paths, type AccountDoc, type Brand, type BrandTarget, type OrgDoc } from '@wallx-play/shared';
+import { ArrowLeft, Plus } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../auth/AuthProvider';
-import { call, errorMessage } from '../../lib/api';
+import { BrandEditor } from '../../brand/BrandEditor';
 import { db } from '../../lib/firebase';
-import { useQueryData } from '../../lib/hooks';
+import { useDoc, useQueryData } from '../../lib/hooks';
 import './admin.css';
 
-interface Row {
-  key: string;
+type Kind = 'reseller' | 'org';
+
+interface Client {
   target: BrandTarget;
   owner: string;
-  kind: 'reseller' | 'org';
+  kind: Kind;
+}
+
+interface Row extends Client {
+  key: string;
   brand: Brand | null;
   enabled: boolean;
 }
 
-/** Super Admin → White label: every brand and its custom web addresses. */
+/**
+ * Super Admin → White label setup: every brand, and the whole setup of each client in one place
+ * (the switch, names, logo, colour, contacts, the "Powered by" credit and web addresses).
+ */
 export function AdminWhiteLabel() {
   const { t } = useTranslation();
   const { platformRole } = useAuth();
-  const accounts = useQueryData<AccountDoc>('admin:whiteLabelAccounts', () => query(collection(db, 'accounts'), where('whiteLabel', '==', true), limit(500)));
+  const accounts = useQueryData<AccountDoc>('admin:whiteLabelAccounts', () => query(collection(db, 'accounts'), limit(500)));
   const orgs = useQueryData<OrgDoc>('admin:brandedOrgs', () => query(collection(db, 'orgs'), where('brand', '!=', null), limit(500)));
-  const [editing, setEditing] = useState<Row | null>(null);
+  const [editing, setEditing] = useState<Client | null>(null);
+  const [choosing, setChoosing] = useState(false);
 
   const rows = useMemo<Row[]>(
     () =>
       [
-        ...accounts.data.map((a) => ({ key: `a:${a.id}`, target: { kind: 'account' as const, accountId: a.id }, owner: a.name, kind: 'reseller' as const, brand: a.brand ?? null, enabled: !!a.whiteLabel })),
-        ...orgs.data.map((o) => ({ key: `o:${o.id}`, target: { kind: 'org' as const, orgId: o.id }, owner: o.name, kind: 'org' as const, brand: o.brand ?? null, enabled: true })),
+        ...accounts.data
+          .filter((a) => a.whiteLabel || a.brand)
+          .map((a) => ({ key: `a:${a.id}`, target: { kind: 'account' as const, accountId: a.id }, owner: a.name, kind: 'reseller' as const, brand: a.brand ?? null, enabled: !!a.whiteLabel })),
+        // An organization's brand also shows when its plan includes white label; the switch is what staff set here.
+        ...orgs.data.map((o) => ({ key: `o:${o.id}`, target: { kind: 'org' as const, orgId: o.id }, owner: o.name, kind: 'org' as const, brand: o.brand ?? null, enabled: !!o.whiteLabel })),
       ].sort((a, b) => a.owner.localeCompare(b.owner)),
     [accounts.data, orgs.data],
   );
-  const canEdit = (r: Row) => hasPlatformPermission(platformRole, r.kind === 'org' ? 'org.limits.edit' : 'account.manage');
+  const canEdit = (kind: Kind) => hasPlatformPermission(platformRole, kind === 'org' ? 'org.limits.edit' : 'account.manage');
+
+  if (editing) return <Setup client={editing} onBack={() => setEditing(null)} />;
 
   return (
     <>
-      <PageHeader title={t('nav.admin.whiteLabel')} description={t('adminWhiteLabel.description')} />
+      <PageHeader
+        title={t('nav.admin.whiteLabel')}
+        description={t('adminWhiteLabel.description')}
+        actions={
+          canEdit('reseller') || canEdit('org') ? (
+            <Button variant="primary" style={{ whiteSpace: 'nowrap' }} onClick={() => setChoosing(true)}>
+              <Plus size={16} aria-hidden /> {t('adminWhiteLabel.newSetup')}
+            </Button>
+          ) : null
+        }
+      />
       <div className="wxp-table-wrap">
         <table className="wxp-table">
           <thead>
             <tr>
               <th>{t('adminWhiteLabel.brand')}</th>
               <th>{t('adminWhiteLabel.owner')}</th>
+              <th>{t('adminWhiteLabel.status')}</th>
               <th>{t('adminWhiteLabel.domains')}</th>
               <th aria-label={t('common.actions')} />
             </tr>
@@ -62,11 +88,14 @@ export function AdminWhiteLabel() {
                   {r.owner}
                   <div className="wxp-muted">{t(`adminWhiteLabel.kinds.${r.kind}`)}</div>
                 </td>
+                <td>
+                  <StatusChip tone={r.enabled ? 'success' : 'neutral'}>{t(r.enabled ? 'adminWhiteLabel.on' : 'adminWhiteLabel.off')}</StatusChip>
+                </td>
                 <td>{r.brand?.domains.length ? r.brand.domains.map((d) => <div key={d}><code>{d}</code></div>) : '—'}</td>
                 <td className="wxp-actions">
-                  {canEdit(r) && r.brand ? (
+                  {canEdit(r.kind) ? (
                     <Button size="sm" variant="tertiary" onClick={() => setEditing(r)}>
-                      {t('adminWhiteLabel.editDomains')}
+                      {t('adminWhiteLabel.setUp')}
                     </Button>
                   ) : null}
                 </td>
@@ -86,58 +115,97 @@ export function AdminWhiteLabel() {
         </ol>
         <p className="wxp-muted">{t('adminWhiteLabel.limits')}</p>
       </section>
-      {editing ? <DomainsDialog row={editing} onClose={() => setEditing(null)} /> : null}
+      {choosing ? (
+        <ChooseClient
+          accounts={accounts.data}
+          kinds={(['reseller', 'org'] as const).filter(canEdit)}
+          onClose={() => setChoosing(false)}
+          onChoose={(c) => {
+            setChoosing(false);
+            setEditing(c);
+          }}
+        />
+      ) : null}
     </>
   );
 }
 
-function DomainsDialog({ row, onClose }: { row: Row; onClose: () => void }) {
+/** The whole setup of one client. */
+function Setup({ client, onBack }: { client: Client; onBack: () => void }) {
   const { t } = useTranslation();
-  const [text, setText] = useState((row.brand?.domains ?? []).join('\n'));
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const domains = text
-    .split(/[\s,]+/)
-    .map((d) => d.trim().toLowerCase())
-    .filter(Boolean);
-  const bad = domains.filter((d) => !Hostname.safeParse(d).success);
+  const t0 = client.target;
+  const doc = useDoc<AccountDoc | OrgDoc>(t0.kind === 'org' ? paths.org(t0.orgId) : paths.account(t0.accountId));
+  const current = doc.data?.brand ?? null;
+  return (
+    <>
+      <p>
+        <Button size="sm" variant="tertiary" onClick={onBack}>
+          <ArrowLeft size={14} aria-hidden /> {t('adminWhiteLabel.back')}
+        </Button>
+      </p>
+      <PageHeader title={t('adminWhiteLabel.setupFor', { name: client.owner })} description={t(client.kind === 'org' ? 'adminWhiteLabel.orgNote' : 'adminWhiteLabel.resellerNote')} />
+      {doc.loading ? (
+        <Spinner label={t('common.loading')} />
+      ) : (
+        <div className="wxp-card">
+          {/* A client that was never set up starts switched on. */}
+          <BrandEditor key={current?.updatedAt ?? 0} target={t0} current={current} staff={{ enabled: current ? doc.data?.whiteLabel === true : true }} />
+        </div>
+      )}
+      <p className="wxp-muted" style={{ marginTop: 16 }}>
+        {t('adminWhiteLabel.limits')}
+      </p>
+    </>
+  );
+}
 
-  async function save() {
-    setBusy(true);
-    setError(null);
-    try {
-      await call('setBrandDomains', { target: row.target, domains });
-      onClose();
-    } catch (err) {
-      setError(errorMessage(err));
-      setBusy(false);
-    }
-  }
+/** New setup: pick the reseller or the organization to brand. */
+function ChooseClient({ accounts, kinds, onClose, onChoose }: { accounts: AccountDoc[]; kinds: Kind[]; onClose: () => void; onChoose: (c: Client) => void }) {
+  const { t } = useTranslation();
+  const [kind, setKind] = useState<Kind>(kinds[0] ?? 'reseller');
+  const [id, setId] = useState('');
+  const orgs = useQueryData<OrgDoc>('admin:whiteLabelOrgChoices', () => query(collection(db, 'orgs'), orderBy('name'), limit(500)));
+  const options = (kind === 'org' ? orgs.data : accounts)
+    .map((d) => ({ value: d.id, label: d.name }))
+    .sort((a, b) => a.label.localeCompare(b.label));
+  const chosen = options.find((o) => o.value === id);
 
   return (
     <Dialog
       open
-      title={t('adminWhiteLabel.domainsFor', { name: row.brand?.name ?? row.owner })}
+      title={t('adminWhiteLabel.chooseTitle')}
       onClose={onClose}
       footer={
         <>
           <Button onClick={onClose}>{t('common.cancel')}</Button>
-          <Button variant="primary" disabled={busy || bad.length > 0 || domains.length > 5} onClick={() => void save()}>
-            {t('common.save')}
+          <Button
+            variant="primary"
+            disabled={!chosen}
+            onClick={() => chosen && onChoose({ kind, owner: chosen.label, target: kind === 'org' ? { kind: 'org', orgId: chosen.value } : { kind: 'account', accountId: chosen.value } })}
+          >
+            {t('adminWhiteLabel.continue')}
           </Button>
         </>
       }
     >
-      {error ? <Alert tone="danger">{error}</Alert> : null}
-      <TextAreaField
-        label={t('adminWhiteLabel.domains')}
-        hint={t('adminWhiteLabel.domainsHint')}
-        rows={4}
-        value={text}
-        error={bad.length ? t('adminWhiteLabel.badDomain', { domain: bad[0] }) : domains.length > 5 ? t('adminWhiteLabel.tooMany') : undefined}
-        onChange={(e) => setText(e.target.value)}
-      />
-      <Alert tone="info">{t('adminWhiteLabel.firebaseReminder')}</Alert>
+      <div className="wxp-form">
+        <SelectField
+          label={t('adminWhiteLabel.clientKind')}
+          value={kind}
+          options={kinds.map((k) => ({ value: k, label: t(`adminWhiteLabel.kinds.${k}`) }))}
+          onChange={(e) => {
+            setKind(e.target.value as Kind);
+            setId('');
+          }}
+        />
+        <SelectField
+          label={t('adminWhiteLabel.client')}
+          hint={t(kind === 'org' ? 'adminWhiteLabel.orgNote' : 'adminWhiteLabel.resellerNote')}
+          value={id}
+          options={[{ value: '', label: t('adminWhiteLabel.chooseOne') }, ...options]}
+          onChange={(e) => setId(e.target.value)}
+        />
+      </div>
     </Dialog>
   );
 }

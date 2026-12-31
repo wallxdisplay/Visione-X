@@ -86,8 +86,21 @@ service cloud.firestore {
     }
 
     // White label: custom web address → brand, read before sign-in (names, colours, logo only).
+    // Shown only while white label applies to its owner: the reseller is active with the switch
+    // on, or the organization has the switch on or white label in its plan. The address itself stays reserved for the brand.
+    function brandShown(owner) {
+      return owner.kind == 'account'
+        ? brandAccountOn(get(/databases/$(database)/documents/accounts/$(owner.id)).data)
+        : get(/databases/$(database)/documents/orgs/$(owner.id)).data.get('whiteLabel', false) == true
+          || 'branding.whiteLabel' in get(/databases/$(database)/documents/orgs/$(owner.id)/entitlements/current).data.features;
+    }
+
+    function brandAccountOn(account) {
+      return account.status == 'active' && account.get('whiteLabel', false) == true;
+    }
+
     match /brandDomains/{hostname} {
-      allow get: if true;
+      allow get: if resource == null || brandShown(resource.data.owner);
       allow list, write: if false;
     }
 

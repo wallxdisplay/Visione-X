@@ -2,6 +2,7 @@
 .shell__logo--image {
   object-fit: contain;
   background: transparent;
+  box-sizing: border-box;
 }
 .brand-editor__grid {
   display: grid;

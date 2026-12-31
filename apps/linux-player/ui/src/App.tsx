@@ -79,7 +79,7 @@ export function App() {
     return (
       <Message
         title={state.screenName ?? name}
-        body={state.downloading !== null ? `Downloading content… ${state.downloading}%` : 'Ready. Publish content to this screen from WallX Play.'}
+        body={state.downloading !== null ? `Downloading content… ${state.downloading}%` : `Ready. Publish content to this screen from ${name}.`}
         logo={brand?.logo}
       />
     );

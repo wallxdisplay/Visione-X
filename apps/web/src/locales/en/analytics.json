@@ -10,7 +10,7 @@
     "player": "Player",
     "lastSeen": "Last seen",
     "runningHint": "Share of the time the player app was running on the screen",
-    "onlineHint": "Share of the time the player could reach WallX Play",
+    "onlineHint": "Share of the time the player could reach {{product}}",
     "missing_one": "{{count}} screen has no uptime data yet. Uptime needs player 0.14.0 or newer.",
     "missing_other": "{{count}} screens have no uptime data yet. Uptime needs player 0.14.0 or newer.",
     "noUptime": "No uptime data yet. Uptime needs player 0.14.0 or newer.",

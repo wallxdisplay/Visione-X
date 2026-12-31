@@ -1,4 +1,5 @@
 import { useEmulators } from '../lib/firebase';
+import { productName } from '../i18n';
 
 /**
  * WallX staff must sign in with an authenticator app (TOTP); customers may choose to.
@@ -11,4 +12,4 @@ export const staffMfaRequired = !useEmulators;
 export const SECURITY_PATH = '/account/security';
 
 /** Name shown in authenticator apps next to the account email. */
-export const TOTP_ISSUER = 'WallX Play';
+export const totpIssuer = () => productName();

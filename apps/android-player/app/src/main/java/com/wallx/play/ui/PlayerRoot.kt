@@ -64,6 +64,10 @@ private val Ink = Color(0xFF0B1020)
 /** White label: the brand for the player's own screens (null = WallX Play). */
 val LocalBrand = staticCompositionLocalOf<BrandInfo?> { null }
 
+/** The name the player's own texts use: the brand's, else WallX Play. */
+@Composable
+private fun productName(): String = LocalBrand.current?.name ?: stringResource(R.string.app_name)
+
 @Composable
 fun PlayerRoot(engine: PlayerEngine) {
     val ui by engine.ui.collectAsState()
@@ -84,7 +88,7 @@ private fun PlayerScreens(engine: PlayerEngine, ui: UiState, status: com.wallx.p
             )
             is UiState.NoContent -> Message(
                 stringResource(R.string.no_content_title),
-                stringResource(R.string.no_content_body, s.orgName, s.screenName),
+                stringResource(R.string.no_content_body, s.orgName, s.screenName, productName()),
             )
             is UiState.Playing -> Playback(s, engine)
         }
@@ -92,7 +96,7 @@ private fun PlayerScreens(engine: PlayerEngine, ui: UiState, status: com.wallx.p
         val note = when {
             status.syncProgress != null -> stringResource(R.string.syncing, status.syncProgress ?: 0)
             !status.online && ui is UiState.Playing -> stringResource(R.string.offline_note)
-            !status.online -> stringResource(R.string.cannot_connect)
+            !status.online -> stringResource(R.string.cannot_connect, productName())
             else -> null
         }
         if (note != null) {
@@ -304,7 +308,7 @@ private fun PairingFull(s: UiState.Pairing, qr: android.graphics.Bitmap?) {
             Spacer(Modifier.height(36.dp))
             Text(stringResource(R.string.pair_title), color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(16.dp))
-            Text("1. " + stringResource(R.string.pair_step1), color = Color(0xFFCBD5E1), fontSize = 18.sp)
+            Text("1. " + stringResource(R.string.pair_step1, productName()), color = Color(0xFFCBD5E1), fontSize = 18.sp)
             Text("2. " + stringResource(R.string.pair_step2), color = Color(0xFFCBD5E1), fontSize = 18.sp)
             Spacer(Modifier.height(28.dp))
             Text(
@@ -353,7 +357,7 @@ private fun PairingMedium(s: UiState.Pairing, qr: android.graphics.Bitmap?, w: F
             Text(title, color = Color.White, fontSize = dpFont(ScreenFit.textFontDp(title, colW, innerH * 0.2f, 2, 26f)), fontWeight = FontWeight.SemiBold)
             if (showSteps) {
                 Spacer(Modifier.height(8.dp))
-                Text("1. " + stringResource(R.string.pair_step1), color = Color(0xFFCBD5E1), fontSize = 14.sp)
+                Text("1. " + stringResource(R.string.pair_step1, productName()), color = Color(0xFFCBD5E1), fontSize = 14.sp)
                 Text("2. " + stringResource(R.string.pair_step2), color = Color(0xFFCBD5E1), fontSize = 14.sp)
             }
             Spacer(Modifier.height(8.dp))

@@ -1,8 +1,8 @@
 {
   "api": {
-    "description": "Connect your own systems: API keys for the WallX Play REST API, and webhooks that tell your systems when something happens.",
+    "description": "Connect your own systems: API keys for the {{product}} REST API, and webhooks that tell your systems when something happens.",
     "notInPlanTitle": "The API and webhooks are not included in your plan",
-    "notInPlanBody": "The API and webhooks are part of the Enterprise plan. Contact WallX to connect building management, alarm or reporting systems.",
+    "notInPlanBody": "The API and webhooks are part of the Enterprise plan. Contact {{company}} to connect building management, alarm or reporting systems.",
     "noPermission": "Only members who can manage API keys (owners and admins) can create keys and webhooks. You can read the API reference below.",
     "copy": "Copy",
     "copied": "Copied",
@@ -23,7 +23,7 @@
       "revoked": "Revoked",
       "revokeTitle": "Revoke “{{name}}”?",
       "revokeBody": "Systems using this key stop working at once. This cannot be undone; create a new key if needed.",
-      "showOnce": "Copy the key now and store it safely. WallX Play does not keep it and cannot show it again."
+      "showOnce": "Copy the key now and store it safely. {{product}} does not keep it and cannot show it again."
     },
     "scopes": {
       "screens_read": "see screens, their status and emergencies",
@@ -34,7 +34,7 @@
     },
     "hooks": {
       "title": "Webhooks",
-      "intro": "WallX Play sends a signed HTTPS request to your address when the selected events happen.",
+      "intro": "{{product}} sends a signed HTTPS request to your address when the selected events happen.",
       "add": "Add webhook",
       "edit": "Edit webhook",
       "none": "No webhooks yet.",

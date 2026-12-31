@@ -39,6 +39,10 @@
   font-weight: 800;
   font-size: 18px;
 }
+/* A brand's initial (no logo): its colours, not the WallX orange. */
+.shell__logo--letter {
+  color: var(--color-on-primary);
+}
 
 .shell__admin-badge {
   margin: 0 var(--space-2) var(--space-4);
@@ -60,11 +64,15 @@
   font-size: 12px;
   font-weight: 500;
 }
+/* Colourful side menu (as in WallX One): a white panel where every item carries a small solid
+   colour tile with a white icon (--nav-hue, set per item by AppShell); the current page is a soft
+   wash of its own colour with an edge marker. */
 .shell__link {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  height: 38px;
+  height: 40px;
   padding: 0 var(--space-3);
   border-radius: var(--radius-control);
   color: var(--color-ink-secondary);
@@ -77,8 +85,29 @@
   color: var(--color-ink);
 }
 .shell__link.active {
-  background: var(--color-primary-soft);
-  color: var(--color-primary);
+  background: color-mix(in srgb, var(--nav-hue, var(--color-primary)) 10%, #fff);
+  color: var(--color-ink);
+  font-weight: 600;
+}
+.shell__link.active::before {
+  content: '';
+  position: absolute;
+  left: -6px;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--nav-hue, var(--color-primary));
+}
+.shell__tile {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: var(--nav-hue, var(--color-primary));
+  color: #fff;
 }
 
 .shell__main {
@@ -96,12 +125,42 @@
   gap: var(--space-3);
   height: var(--topbar-height);
   padding: 0 var(--space-8);
-  background: var(--color-surface);
-  border-bottom: var(--border-default);
+  /* A deep tone of the main colour (WallX Play's, or a brand's), everything on it white. */
+  background: color-mix(in srgb, var(--color-primary) 55%, #0b0f1a);
+  color: #fff;
 }
 .shell__context {
-  font-weight: 500;
-  color: var(--color-ink-secondary);
+  font-weight: 600;
+  color: #fff;
+}
+.shell__topbar .shell__org-select {
+  background-color: rgb(255 255 255 / 0.12);
+  border-color: transparent;
+  color: #fff;
+}
+.shell__topbar option {
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+.shell__topbar .shell__icon-btn,
+.shell__topbar .language-picker,
+.shell__topbar .shell__user {
+  color: rgb(255 255 255 / 0.8);
+}
+.shell__topbar .shell__icon-btn:hover {
+  background: rgb(255 255 255 / 0.12);
+  color: #fff;
+}
+.shell__topbar .language-picker select,
+.shell__topbar .wxp-btn--tertiary {
+  color: #fff;
+}
+.shell__topbar .wxp-btn--tertiary:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.12);
+}
+/* Its menus keep their own white panels. */
+.shell__topbar .bell__panel {
+  color: var(--color-ink);
 }
 .shell__actions {
   margin-left: auto;
@@ -179,7 +238,7 @@
 
 .shell__org-name {
   font-weight: 600;
-  color: var(--color-ink);
+  color: inherit;
 }
 .shell__org-select {
   width: auto;

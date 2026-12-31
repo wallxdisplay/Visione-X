@@ -27,6 +27,10 @@ export interface Mail {
 
 export interface MailBrand {
   name: string;
+  /** Named instead of "WallX" (the company) in texts. */
+  company: string;
+  /** No "Powered by" credit in the footer. */
+  hideCredit?: boolean;
   color: string;
   /** The brand's own web address, if it has one. */
   appUrl: string | null;
@@ -36,6 +40,9 @@ export interface MailBrand {
 export const mailAppUrl = (brand?: MailBrand) => brand?.appUrl ?? APP_URL;
 /** Product name for subjects and text. */
 export const mailProduct = (brand?: MailBrand) => brand?.name ?? PRODUCT_NAME;
+
+/** Company name for texts (who handles billing and support). */
+export const mailCompany = (brand?: MailBrand) => brand?.company ?? 'WallX';
 
 export type Mailer = (mail: Mail) => Promise<boolean>;
 
@@ -66,7 +73,7 @@ export function renderHtml(mail: Mail): string {
 <div style="max-width:560px;margin:0 auto;padding:24px">
 <div style="font-weight:700;font-size:18px;margin-bottom:16px">${escape(mailProduct(mail.brand))}</div>
 <div style="background:#fff;border-radius:12px;padding:24px;font-size:15px;line-height:1.5">${paragraphs}${button}</div>
-<p style="font-size:12px;color:#6B7180;margin-top:16px">${mail.brand ? `${escape(mail.brand.name)} · Powered by ${escape(PRODUCT_NAME)}` : `${escape(PRODUCT_NAME)} by WallX`} · ${escape(mailAppUrl(mail.brand))}</p>
+<p style="font-size:12px;color:#6B7180;margin-top:16px">${mail.brand ? (mail.brand.hideCredit ? escape(mail.brand.name) : `${escape(mail.brand.name)} · Powered by ${escape(PRODUCT_NAME)}`) : `${escape(PRODUCT_NAME)} by WallX`} · ${escape(mailAppUrl(mail.brand))}</p>
 </div></body></html>`;
 }
 

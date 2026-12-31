@@ -87,12 +87,42 @@ export async function setLanguage(code: LanguageCode): Promise<void> {
   document.documentElement.lang = code;
 }
 
+/** Product and company names in UI text; a white-label brand replaces them while it applies. */
+const DEFAULT_NAMES = { product: 'WallX Play', company: 'WallX' };
+const productVars = { ...DEFAULT_NAMES };
+
+/**
+ * White label: shows the brand's names wherever strings say {{product}} (the app) or {{company}}
+ * (who sells and supports it); null: WallX Play by WallX again.
+ */
+export function setBrandNames(names: { product: string; company: string } | null): void {
+  const next = names ?? DEFAULT_NAMES;
+  if (productVars.product === next.product && productVars.company === next.company) return;
+  productVars.product = next.product;
+  productVars.company = next.company;
+  i18n.emit('brandChanged');
+}
+
+/** The product name shown now (the brand's while one applies). */
+export const productName = () => productVars.product;
+
+/**
+ * Text that was not written with {{product}} / {{company}} (messages from Cloud Functions): names
+ * the brand instead of WallX while one applies.
+ */
+export function brandText(text: string): string {
+  if (productVars.product === DEFAULT_NAMES.product && productVars.company === DEFAULT_NAMES.company) return text;
+  return text.replaceAll(DEFAULT_NAMES.product, productVars.product).replace(/(?<![\w-])WallX(?![\w-])/g, productVars.company);
+}
+
 void i18n.use(initReactI18next).init({
   resources: { en: { common: { ...en, ...enContent, ...enSensors, ...enBilling, ...enIntegrations, ...enReports, ...enAnalytics, ...enApi, ...enSync, ...enPartner, ...enBranding } } },
   lng: 'en',
   fallbackLng: 'en',
   defaultNS: 'common',
-  interpolation: { escapeValue: false },
+  // {{product}} / {{company}} in strings: WallX Play / WallX, or the white-label brand's (setBrandNames).
+  interpolation: { escapeValue: false, defaultVariables: productVars },
+  react: { bindI18n: 'languageChanged brandChanged' },
 });
 
 // {{value, date}} in strings: a medium date in the current language (12 Oct 2026 / 12 अक्टू॰ 2026).

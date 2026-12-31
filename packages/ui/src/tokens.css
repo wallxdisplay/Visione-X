@@ -4,6 +4,8 @@
   --color-primary-hover: #4338ca;
   --color-primary-pressed: #3730a3;
   --color-primary-soft: #eef2ff;
+  /* Text and icons on the primary colour (a light brand colour makes this near-black). */
+  --color-on-primary: #ffffff;
   --color-secondary: #0ea5e9;
   --color-data-teal: #0f9f9a;
   --color-wallx-orange: #d77836;
@@ -11,7 +13,7 @@
   --color-ink: #172033;
   --color-ink-secondary: #475569;
   --color-ink-muted: #64748b;
-  --color-canvas: #f6f8fc;
+  --color-canvas: #f5f7ff;
   --color-surface: #ffffff;
   --color-surface-subtle: #f8fafc;
   --color-border: #e2e8f0;

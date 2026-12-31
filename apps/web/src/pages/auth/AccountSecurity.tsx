@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 import { useAuth } from '../../auth/AuthProvider';
 import { safeNext } from '../../auth/guards';
-import { staffMfaRequired, TOTP_ISSUER } from '../../auth/mfa';
+import { staffMfaRequired, totpIssuer } from '../../auth/mfa';
 import { errorMessage } from '../../lib/api';
 import { useEmulators } from '../../lib/firebase';
 import { AuthLayout } from './AuthLayout';
@@ -56,7 +56,7 @@ export function AccountSecurity() {
   const startSetup = () =>
     run(async () => {
       const secret = await TotpMultiFactorGenerator.generateSecret(await multiFactor(user).getSession());
-      const qr = await QRCode.toDataURL(secret.generateQrCodeUrl(user.email ?? user.uid, TOTP_ISSUER), { margin: 1, width: 220 });
+      const qr = await QRCode.toDataURL(secret.generateQrCodeUrl(user.email ?? user.uid, totpIssuer()), { margin: 1, width: 220 });
       setCode('');
       setName('');
       setSetup({ secret, qr });

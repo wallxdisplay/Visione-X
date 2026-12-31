@@ -7,6 +7,7 @@ import { HttpsError } from 'firebase-functions/v2/https';
 import type { z } from 'zod';
 import {
   PLATFORM_AUDIT_CHAIN,
+  brandCompany,
   effectiveBrand,
   hasPlatformPermission,
   paths,
@@ -21,6 +22,7 @@ import {
   type EntitlementsDoc,
   type OrgDoc,
   type SaveBrandInput,
+  type SaveWhiteLabelSetupInput,
   type SetBrandDomainsInput,
 } from '@wallx-play/shared';
 import { syncAccountOrgs } from '../accounts/partners';
@@ -60,7 +62,8 @@ export async function saveBrand(deps: Deps, actor: Actor, input: z.infer<typeof 
       await requireOrgPermission(tx, db, actor, t.orgId, 'org.settings.edit');
       const org = (await tx.get(ref)).data() as OrgDoc | undefined;
       if (!org) throw new HttpsError('not-found', 'Organization not found.');
-      if (input.brand) requireFeature(await readEntitlements(tx, db, t.orgId), 'branding.whiteLabel', 'White label');
+      // Switched on by WallX for this organization (White label setup), or part of its plan.
+      if (input.brand && org.whiteLabel !== true) requireFeature(await readEntitlements(tx, db, t.orgId), 'branding.whiteLabel', 'White label');
       before = org.brand ?? null;
     } else {
       const account = (await tx.get(ref)).data() as AccountDoc | undefined;
@@ -75,7 +78,7 @@ export async function saveBrand(deps: Deps, actor: Actor, input: z.infer<typeof 
       before = account.brand ?? null;
     }
     const at = now();
-    const brand: Brand | null = input.brand ? { ...input.brand, supportEmail: input.brand.supportEmail ?? '', supportPhone: input.brand.supportPhone ?? '', website: input.brand.website ?? '', domains: before?.domains ?? [], updatedAt: at } : null;
+    const brand: Brand | null = input.brand ? { ...input.brand, supportEmail: input.brand.supportEmail ?? '', supportPhone: input.brand.supportPhone ?? '', website: input.brand.website ?? '', companyName: input.brand.companyName ?? '', hideCredit: before?.hideCredit ?? false, domains: before?.domains ?? [], updatedAt: at } : null;
     tx.update(ref, { brand, updatedAt: at });
     writeDomainDocs(tx, db, t, brand, before?.domains ?? [], at);
     audit(chain, {
@@ -92,6 +95,65 @@ export async function saveBrand(deps: Deps, actor: Actor, input: z.infer<typeof 
   if (t.kind === 'account') await syncAccountOrgs(deps, t.accountId);
 }
 
+/** Refuses web addresses that belong to another brand. Reads only. */
+async function requireFreeDomains(tx: Transaction, db: Firestore, t: BrandTarget, domains: string[]) {
+  const taken = await Promise.all(domains.map((h) => tx.get(db.doc(paths.brandDomain(h)))));
+  for (const s of taken) {
+    const owner = (s.data() as BrandDomainDoc | undefined)?.owner;
+    if (owner && (owner.kind !== t.kind || owner.id !== targetId(t))) throw new HttpsError('already-exists', `${s.id} is already used by another brand.`);
+  }
+}
+
+/**
+ * WallX staff (Super Admin → White label setup): the whole white label of a reseller or an
+ * organization in one step — the switch, the brand, the "Powered by" credit and the web addresses.
+ * For an organization the switch works whatever its plan includes.
+ */
+export async function saveWhiteLabelSetup(deps: Deps, actor: Actor, input: z.infer<typeof SaveWhiteLabelSetupInput>): Promise<void> {
+  const { db, now } = deps;
+  const t = input.target;
+  requirePlatform(actor, t.kind === 'org' ? 'org.limits.edit' : 'account.manage');
+  const domains = [...new Set(input.domains)];
+  await auditedTransaction(db, [PLATFORM_AUDIT_CHAIN], async (tx, audit) => {
+    const ref = targetRef(db, t);
+    const doc = (await tx.get(ref)).data() as { brand?: Brand | null; whiteLabel?: boolean } | undefined;
+    if (!doc) throw new HttpsError('not-found', t.kind === 'org' ? 'Organization not found.' : 'Reseller account not found.');
+    await requireFreeDomains(tx, db, t, domains);
+    const at = now();
+    const brand: Brand = {
+      ...input.brand,
+      supportEmail: input.brand.supportEmail ?? '',
+      supportPhone: input.brand.supportPhone ?? '',
+      website: input.brand.website ?? '',
+      companyName: input.brand.companyName ?? '',
+      hideCredit: input.hideCredit,
+      domains,
+      updatedAt: at,
+    };
+    tx.update(ref, { whiteLabel: input.enabled, brand, updatedAt: at });
+    writeDomainDocs(tx, db, t, brand, doc.brand?.domains ?? [], at);
+    audit(PLATFORM_AUDIT_CHAIN, {
+      at,
+      ...platformAudit(actor),
+      orgId: t.kind === 'org' ? t.orgId : null,
+      action: 'brand.setup.saved',
+      target: { type: t.kind === 'org' ? 'org' : 'account', id: targetId(t) },
+      data: {
+        enabled: input.enabled,
+        name: brand.name,
+        companyName: brand.companyName,
+        primaryColor: brand.primaryColor,
+        logo: !!brand.logo,
+        hideCredit: input.hideCredit,
+        domains,
+        from: { enabled: doc.whiteLabel === true, name: doc.brand?.name ?? null, hideCredit: doc.brand?.hideCredit === true, domains: doc.brand?.domains ?? [] },
+      },
+    });
+  });
+  // A reseller's brand (or its removal from view) reaches its customers through their copies.
+  if (t.kind === 'account') await syncAccountOrgs(deps, t.accountId);
+}
+
 /** WallX staff: the custom web addresses of a brand (they also add them in Firebase Hosting). */
 export async function setBrandDomains(deps: Deps, actor: Actor, input: z.infer<typeof SetBrandDomainsInput>): Promise<void> {
   const { db, now } = deps;
@@ -103,11 +165,7 @@ export async function setBrandDomains(deps: Deps, actor: Actor, input: z.infer<t
     const doc = (await tx.get(ref)).data() as { brand?: Brand | null } | undefined;
     if (!doc) throw new HttpsError('not-found', t.kind === 'org' ? 'Organization not found.' : 'Reseller account not found.');
     if (!doc.brand) throw new HttpsError('failed-precondition', 'Set up the brand first.');
-    const taken = await Promise.all(domains.map((h) => tx.get(db.doc(paths.brandDomain(h)))));
-    for (const s of taken) {
-      const owner = (s.data() as BrandDomainDoc | undefined)?.owner;
-      if (owner && (owner.kind !== t.kind || owner.id !== targetId(t))) throw new HttpsError('already-exists', `${s.id} is already used by another brand.`);
-    }
+    await requireFreeDomains(tx, db, t, domains);
     const at = now();
     const brand: Brand = { ...doc.brand, domains };
     tx.update(ref, { brand, updatedAt: at });
@@ -135,14 +193,15 @@ export async function orgBrand(db: Firestore, orgId: string): Promise<BrandPubli
 /** For emails about an organization: its brand's name, colour and web address. */
 export async function orgMailBrand(db: Firestore, orgId: string): Promise<MailBrand | undefined> {
   const b = await orgBrand(db, orgId);
-  return b ? { name: b.name, color: b.primaryColor, appUrl: b.appUrl } : undefined;
+  return b ? mailBrand(b) : undefined;
 }
+
+const mailBrand = (b: BrandPublic): MailBrand => ({ name: b.name, company: brandCompany(b), color: b.primaryColor, appUrl: b.appUrl, hideCredit: b.hideCredit === true });
 
 /** For emails from a reseller (team invitations, its customers' owner invitations). */
 export function accountMailBrand(account: AccountDoc): MailBrand | undefined {
   if (!account.whiteLabel || !account.brand) return undefined;
-  const b = publicBrand(account.brand);
-  return { name: b.name, color: b.primaryColor, appUrl: b.appUrl };
+  return mailBrand(publicBrand(account.brand));
 }
 
 /** GET /api/v1/devices/brand — the screen's brand (null: WallX Play). */

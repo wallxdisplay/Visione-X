@@ -46,8 +46,10 @@ export interface OrgDoc {
   partnerAccess?: boolean;
   /** The reseller's name (denormalized for the customer's billing and team pages). */
   partnerName?: string | null;
-  /** White label: the organization's own brand (applies while its plan includes branding.whiteLabel). */
+  /** White label: the organization's own brand (applies while `whiteLabel` is on or its plan includes branding.whiteLabel). */
   brand?: Brand | null;
+  /** White label switched on for this organization by WallX staff (White label setup), whatever its plan. */
+  whiteLabel?: boolean;
   /** Its reseller's brand (copied by Functions when the reseller has white label). */
   partnerBrand?: BrandPublic | null;
   /** Contact details given when a reseller created the organization. */

@@ -47,6 +47,7 @@ import { notify } from '../lib/notify';
 import { BASE_OPTIONS, PAYMENT_SECRETS } from '../options';
 import { syncAndRepublish } from '../screens/screenApps';
 import { dueScheduledChange, notifyStatusChange, readAppCatalog, readPlan, readSubscription, subscriptionAmount, writeSubscription } from './billing';
+import { orgBrand } from '../branding/branding';
 
 const config = () => ({
   keyId: process.env.RAZORPAY_KEY_ID?.trim() ?? '',
@@ -175,7 +176,9 @@ export async function createPaymentOrder(deps: Deps, actor: Actor, input: z.infe
   const { chargeAts, ...result } = q;
   if (!input.create) return result;
 
-  const description = input.kind === 'renewal' ? `${PRODUCT_NAME} subscription, ${q.periods} period(s)` : `${PRODUCT_NAME} App store charges`;
+  // White label: the checkout shows the organization's brand, not WallX Play.
+  const product = (await orgBrand(db, input.orgId))?.name ?? PRODUCT_NAME;
+  const description = input.kind === 'renewal' ? `${product} subscription, ${q.periods} period(s)` : `${product} App store charges`;
   const order = await razorpay<{ id: string; amount: number }>(deps, 'POST', '/orders', {
     amount: q.amountMinor,
     currency: 'INR',
@@ -205,7 +208,7 @@ export async function createPaymentOrder(deps: Deps, actor: Actor, input: z.infe
   // The webhook only knows the order id: this maps it to the organization.
   batch.set(db.doc(paths.onlineOrder(order.id)), { orgId: input.orgId, createdAt: at });
   await batch.commit();
-  return { ...result, order: { id: order.id, keyId: config().keyId, currency: 'INR', email: actor.email, name: PRODUCT_NAME, description } };
+  return { ...result, order: { id: order.id, keyId: config().keyId, currency: 'INR', email: actor.email, name: product, description } };
 }
 
 interface RazorpayPayment {

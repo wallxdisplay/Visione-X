@@ -1,5 +1,5 @@
-import { Alert, Button, TextField } from '@wallx-play/ui';
-import { BRAND_LOGO_MAX_BYTES, BrandInput, brandPalette, type Brand, type BrandTarget } from '@wallx-play/shared';
+import { Alert, Button, TextAreaField, TextField } from '@wallx-play/ui';
+import { BRAND_LOGO_MAX_BYTES, BrandInput, Hostname, MAX_BRAND_DOMAINS, brandPalette, type Brand, type BrandTarget } from '@wallx-play/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { call, errorMessage } from '../lib/api';
@@ -29,17 +29,32 @@ async function logoFromFile(file: File): Promise<string> {
   throw new Error('too_big');
 }
 
-/** Name, logo, colour and support contact of a reseller's or an organization's brand. */
-export function BrandEditor({ target, current, onSaved }: { target: BrandTarget; current: Brand | null; onSaved?: () => void }) {
+/**
+ * Name, logo, colour and support contact of a reseller's or an organization's brand. With `staff`
+ * (Super Admin → White label setup) it is the whole setup: the switch, the "Powered by" credit and
+ * the web addresses too.
+ */
+export function BrandEditor({ target, current, staff, onSaved }: { target: BrandTarget; current: Brand | null; staff?: { enabled: boolean }; onSaved?: () => void }) {
   const { t } = useTranslation();
   const [v, setV] = useState({
     name: current?.name ?? '',
+    companyName: current?.companyName ?? '',
     logo: current?.logo ?? null,
     primaryColor: current?.primaryColor ?? '#4F46E5',
     supportEmail: current?.supportEmail ?? '',
     supportPhone: current?.supportPhone ?? '',
     website: current?.website ?? '',
   });
+  // Staff only (White label setup).
+  const [enabled, setEnabled] = useState(staff?.enabled ?? true);
+  const [hideCredit, setHideCredit] = useState(current?.hideCredit === true);
+  const [domainsText, setDomainsText] = useState((current?.domains ?? []).join('\n'));
+  const domains = domainsText
+    .split(/[\s,]+/)
+    .map((d) => d.trim().toLowerCase())
+    .filter(Boolean);
+  const badDomain = domains.find((d) => !Hostname.safeParse(d).success);
+  const domainsError = badDomain ? t('adminWhiteLabel.badDomain', { domain: badDomain }) : domains.length > MAX_BRAND_DOMAINS ? t('adminWhiteLabel.tooMany') : undefined;
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -71,7 +86,8 @@ export function BrandEditor({ target, current, onSaved }: { target: BrandTarget;
     setError(null);
     setErrors({});
     try {
-      await call('saveBrand', { target, brand: parsed ? parsed.data : null });
+      if (staff && parsed) await call('saveWhiteLabelSetup', { target, enabled, brand: parsed.data, hideCredit, domains });
+      else await call('saveBrand', { target, brand: parsed ? parsed.data : null });
       setSaved(true);
       onSaved?.();
     } catch (err) {
@@ -84,10 +100,27 @@ export function BrandEditor({ target, current, onSaved }: { target: BrandTarget;
   return (
     <div className="brand-editor">
       {error ? <Alert tone="danger">{error}</Alert> : null}
-      {saved ? <Alert tone="success">{t('brand.saved')}</Alert> : null}
+      {saved ? <Alert tone="success">{t(staff ? 'adminWhiteLabel.saved' : 'brand.saved')}</Alert> : null}
       <div className="brand-editor__grid">
         <div className="wxp-form">
+          {staff ? (
+            <label className="checkbox-row">
+              <input
+                type="checkbox"
+                checked={enabled}
+                onChange={(e) => {
+                  setSaved(false);
+                  setEnabled(e.target.checked);
+                }}
+              />
+              <span>
+                {t('adminWhiteLabel.enabled')}
+                <span className="wxp-field__hint"> {t('adminWhiteLabel.enabledHint')}</span>
+              </span>
+            </label>
+          ) : null}
           <TextField label={t('brand.name')} hint={t('brand.nameHint')} required maxLength={40} value={v.name} error={errors.name} onChange={(e) => set('name', e.target.value)} />
+          <TextField label={t('brand.companyName')} hint={t('brand.companyNameHint')} maxLength={60} value={v.companyName} error={errors.companyName} onChange={(e) => set('companyName', e.target.value)} />
           <div className="wxp-field">
             <span className="wxp-field__label">{t('brand.logo')}</span>
             <div className="brand-editor__logo-row">
@@ -117,6 +150,36 @@ export function BrandEditor({ target, current, onSaved }: { target: BrandTarget;
             <TextField label={t('brand.supportPhone')} type="tel" maxLength={30} value={v.supportPhone} onChange={(e) => set('supportPhone', e.target.value)} />
           </div>
           <TextField label={t('brand.website')} type="url" placeholder="https://" maxLength={200} value={v.website} error={errors.website} onChange={(e) => set('website', e.target.value)} />
+          {staff ? (
+            <>
+              <label className="checkbox-row">
+                <input
+                  type="checkbox"
+                  checked={hideCredit}
+                  onChange={(e) => {
+                    setSaved(false);
+                    setHideCredit(e.target.checked);
+                  }}
+                />
+                <span>
+                  {t('adminWhiteLabel.hideCredit')}
+                  <span className="wxp-field__hint"> {t('adminWhiteLabel.hideCreditHint')}</span>
+                </span>
+              </label>
+              <TextAreaField
+                label={t('adminWhiteLabel.domains')}
+                hint={t('adminWhiteLabel.domainsHint')}
+                rows={3}
+                value={domainsText}
+                error={domainsError}
+                onChange={(e) => {
+                  setSaved(false);
+                  setDomainsText(e.target.value);
+                }}
+              />
+              {domains.length ? <Alert tone="info">{t('adminWhiteLabel.firebaseReminder')}</Alert> : null}
+            </>
+          ) : null}
         </div>
 
         <div className="brand-preview" aria-label={t('brand.preview')}>
@@ -133,7 +196,7 @@ export function BrandEditor({ target, current, onSaved }: { target: BrandTarget;
               <span className="brand-preview__button" style={{ background: color, color: palette.onPrimary }}>
                 {t('brand.previewButton')}
               </span>
-              <small className="wxp-muted">{t('brand.poweredBy')}</small>
+              {(staff ? hideCredit : current?.hideCredit) ? null : <small className="wxp-muted">{t('brand.poweredBy')}</small>}
             </div>
           </div>
           <div className="brand-preview__screen">
@@ -144,10 +207,10 @@ export function BrandEditor({ target, current, onSaved }: { target: BrandTarget;
         </div>
       </div>
       <div className="wxp-toolbar">
-        <Button variant="primary" disabled={busy || !v.name.trim()} onClick={() => void save()}>
+        <Button variant="primary" disabled={busy || !v.name.trim() || (!!staff && !!domainsError)} onClick={() => void save()}>
           {t('common.save')}
         </Button>
-        {current ? (
+        {current && !staff ? (
           <Button variant="tertiary" disabled={busy} onClick={() => void save(true)}>
             {t('brand.remove')}
           </Button>

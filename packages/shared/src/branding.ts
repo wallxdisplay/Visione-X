@@ -9,7 +9,12 @@
  * - brandDomains/{hostname}: public lookup for custom web addresses, so the sign-in page can show
  *   the brand before anyone signs in.
  *
- * Branded pages keep a small "Powered by WallX Play" credit; screens show only the brand.
+ * - orgs/{id}.whiteLabel: switched on by WallX staff for one organization (White label setup),
+ *   independent of its plan.
+ *
+ * Branded pages keep a small "Powered by WallX Play" credit unless staff switched it off for the
+ * brand (`hideCredit`); screens show only the brand. `companyName` replaces "WallX" (the company)
+ * in texts and emails.
  */
 import { z } from 'zod';
 import type { EntitlementsDoc } from './docs';
@@ -29,6 +34,8 @@ export const BrandLogo = z
 export const BrandInput = z.object({
   /** Product name shown instead of "WallX Play", e.g. "Deccan Signage". */
   name: z.string().trim().min(2).max(40),
+  /** Company shown instead of "WallX" (who to contact, who supports); empty: the product name. */
+  companyName: z.string().trim().max(60).default(''),
   logo: BrandLogo.nullable(),
   /** Main colour (buttons, links, highlights). */
   primaryColor: hex,
@@ -39,6 +46,8 @@ export const BrandInput = z.object({
 export type BrandInput = z.infer<typeof BrandInput>;
 
 export interface Brand extends BrandInput {
+  /** No "Powered by WallX Play" credit in the app and emails (set by WallX staff). */
+  hideCredit?: boolean;
   /** Custom web addresses (managed by WallX staff). */
   domains: string[];
   updatedAt: number;
@@ -70,6 +79,21 @@ export type BrandTarget = z.infer<typeof BrandTarget>;
 export const SaveBrandInput = z.object({ target: BrandTarget, brand: BrandInput.nullable() });
 /** WallX staff: the custom web addresses of a brand. */
 export const SetBrandDomainsInput = z.object({ target: BrandTarget, domains: z.array(Hostname).max(MAX_BRAND_DOMAINS) });
+/**
+ * WallX staff (Super Admin → White label setup): everything about a client's white label in one
+ * call — the switch, the brand, the credit and the web addresses.
+ */
+export const SaveWhiteLabelSetupInput = z.object({
+  target: BrandTarget,
+  /** White label on for this reseller / organization. */
+  enabled: z.boolean(),
+  brand: BrandInput,
+  hideCredit: z.boolean(),
+  domains: z.array(Hostname).max(MAX_BRAND_DOMAINS),
+});
+
+/** The company name a brand's texts use instead of "WallX". */
+export const brandCompany = (b: { name: string; companyName?: string }) => b.companyName?.trim() || b.name;
 
 /** Public view of a stored brand. */
 export function publicBrand(b: Brand): BrandPublic {
@@ -78,14 +102,14 @@ export function publicBrand(b: Brand): BrandPublic {
 }
 
 /**
- * The brand an organization's members and screens see: its own (while its plan includes white
- * label), else its reseller's, else none (WallX Play).
+ * The brand an organization's members and screens see: its own (while WallX switched white label
+ * on for it, or its plan includes it), else its reseller's, else none (WallX Play).
  */
 export function effectiveBrand(
-  org: { brand?: Brand | null; partnerBrand?: BrandPublic | null },
+  org: { brand?: Brand | null; partnerBrand?: BrandPublic | null; whiteLabel?: boolean },
   entitlements: Pick<EntitlementsDoc, 'features'> | undefined | null,
 ): BrandPublic | null {
-  if (org.brand && entitlements?.features.includes('branding.whiteLabel')) return publicBrand(org.brand);
+  if (org.brand && (org.whiteLabel === true || entitlements?.features.includes('branding.whiteLabel'))) return publicBrand(org.brand);
   return org.partnerBrand ?? null;
 }
 

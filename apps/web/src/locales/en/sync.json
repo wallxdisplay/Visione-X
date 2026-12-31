@@ -2,7 +2,7 @@
   "sync": {
     "description": "Play one playlist on several screens in perfect step: the same content side by side, or one picture spread over a video wall.",
     "notInPlanTitle": "Multi-screen sync is not included in your plan",
-    "notInPlanBody": "Multi-screen sync and video walls are part of the Enterprise plan. Contact WallX to set them up.",
+    "notInPlanBody": "Multi-screen sync and video walls are part of the Enterprise plan. Contact {{company}} to set them up.",
     "new": "New sync group",
     "edit": "Edit sync group",
     "name": "Name",
@@ -40,6 +40,6 @@
     "deleteBody": "Its screens go back to their own schedules and are republished now.",
     "emptyTitle": "No sync groups yet",
     "emptyBody": "Group screens that stand together (shop windows, menu boards, video walls) so they play in step.",
-    "note": "Synced screens need player 0.16.0 or newer and a stable network. They agree on the time with WallX Play to within a few hundredths of a second; videos are kept in step continuously."
+    "note": "Synced screens need player 0.16.0 or newer and a stable network. They agree on the time with {{product}} to within a few hundredths of a second; videos are kept in step continuously."
   }
 }

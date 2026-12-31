@@ -65,7 +65,7 @@
     "playTimeHint": "Player running: online + offline",
     "online": "Online",
     "offline": "Offline",
-    "onlineHint": "Running and connected to WallX Play",
+    "onlineHint": "Running and connected to {{product}}",
     "offlineHint": "Running without internet; counted on the box and sent when it reconnects",
     "noUptime": "—",
     "noUptimeHint": "Needs player 0.14.0 or newer and screen diagnostics in your plan",

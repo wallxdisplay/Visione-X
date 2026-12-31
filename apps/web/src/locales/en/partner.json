@@ -10,7 +10,7 @@
     },
     "customers": {
       "title": "Customers",
-      "description": "Organizations you sell WallX Play to. You manage their screens and content, and pay WallX for their screens.",
+      "description": "Organizations you sell {{product}} to. You manage their screens and content, and pay WallX for their screens.",
       "new": "New customer",
       "create": "Create customer",
       "created": "{{name}} is ready.",
@@ -109,7 +109,7 @@
     },
     "branding": {
       "title": "Branding",
-      "description": "Your brand replaces WallX Play for all your customers: in the app, on their screens and in emails.",
+      "description": "Your brand is what all your customers see: in the app, on their screens and in emails.",
       "offTitle": "White label is not switched on",
       "offBody": "Ask WallX to switch on white label for your account.",
       "ownersOnly": "Only owners can change the brand."

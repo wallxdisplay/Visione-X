@@ -11,7 +11,6 @@ import {
   INVITE_TTL_DAYS,
   PARTNER_TRIAL_DAYS,
   PLATFORM_AUDIT_CHAIN,
-  PRODUCT_NAME,
   SYSTEM_ORG_ROLE_PERMISSIONS,
   accountBillingStatus,
   dealerPriceMinor,
@@ -209,8 +208,8 @@ export async function inviteAccountMember(
   const emailed = await sendMail(deps, {
     to: [input.email],
     brand,
-    subject: `You're invited to the ${accountName} partner portal on ${PRODUCT_NAME}`,
-    text: `${actor.email ?? 'WallX'} invited you to join ${accountName} as a reseller partner on ${PRODUCT_NAME}, the digital signage platform by WallX. From the partner portal you create and manage your customers' organizations.
+    subject: `You're invited to the ${accountName} partner portal on ${mailProduct(brand)}`,
+    text: `${actor.email ?? 'WallX'} invited you to join ${accountName} as a reseller partner on ${mailProduct(brand)}${brand ? '' : ', the digital signage platform by WallX'}. From the partner portal you create and manage your customers' organizations.
 
 Sign in or create an account with this email address (${input.email}) to accept. The invitation expires in ${INVITE_TTL_DAYS} days.`,
     action: { label: 'Accept invitation', url: `${mailAppUrl(brand)}/invite/${token}` },

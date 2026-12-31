@@ -1,5 +1,5 @@
 import { Briefcase, HelpCircle, KeyRound, LogOut, Menu, ShieldCheck } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, NavLink, Outlet } from 'react-router';
 import { useAuth } from '../auth/AuthProvider';
@@ -71,6 +71,9 @@ export function AppShell(props: { nav: NavGroup[]; variant: 'customer' | 'admin'
   return <Shell {...props} brand={null} />;
 }
 
+/** Solid tile colours of the side menu, in order (deep enough for a white icon). */
+const NAV_HUES = ['#0284C7', '#EA580C', '#2563EB', '#0D9488', '#D97706', '#E11D48', '#DB2777', '#0891B2', '#65A30D', '#059669', '#DC2626', '#64748B'];
+
 function Shell({ nav, variant, brand }: { nav: NavGroup[]; variant: 'customer' | 'admin' | 'partner'; brand: BrandPublic | null }) {
   useApplyBrand(brand);
   const { t } = useTranslation();
@@ -78,6 +81,8 @@ function Shell({ nav, variant, brand }: { nav: NavGroup[]; variant: 'customer' |
   const partnerPortal = openAccounts(profile?.accounts).length > 0;
   const hasOrgs = Object.values(profile?.memberships ?? {}).some((m) => m.orgStatus === 'active');
   const [navOpen, setNavOpen] = useState(false);
+  // Colourful side menu: every item takes the next solid colour of the cycle.
+  const hueOf = new Map(nav.flatMap((g) => g.items).map((item, i) => [item.path, NAV_HUES[i % NAV_HUES.length]!]));
 
   return (
     <div className={`shell shell--${variant}`} data-nav-open={navOpen}>
@@ -94,12 +99,15 @@ function Shell({ nav, variant, brand }: { nav: NavGroup[]; variant: 'customer' |
               {group.items.map(({ labelKey, path, icon: Icon }) => (
                 <NavLink
                   key={path}
+                  style={{ '--nav-hue': hueOf.get(path) } as CSSProperties}
                   to={path}
                   end={path === '/' || path === '/admin' || path === '/partner'}
                   className="shell__link"
                   onClick={() => setNavOpen(false)}
                 >
-                  <Icon size={20} aria-hidden />
+                  <span className="shell__tile">
+                    <Icon size={16} aria-hidden />
+                  </span>
                   <span>{t(labelKey)}</span>
                 </NavLink>
               ))}
